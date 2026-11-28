@@ -108,3 +108,16 @@ export function magZelfWijzigen(datums, vandaagStr, config) {
 export function zelfdeSoort(a, b, config) {
   return dagSoort(a, config) === dagSoort(b, config);
 }
+
+/**
+ * Mag een lid zelf dienst a ruilen met (of verplaatsen naar) datum b?
+ * Zelfde soort, beide nog niet geweest. Geeft null of een foutzin terug.
+ */
+export function ruilFout(a, b, config, vandaagStr) {
+  if (a === b) return "Kies twee verschillende data.";
+  const geldig = new Set(dienstDagen(config).map((d) => d.datum));
+  if (!geldig.has(a) || !geldig.has(b)) return "Dat is geen dienst in dit seizoen.";
+  if (a <= vandaagStr || b <= vandaagStr) return "Ruilen kan alleen met diensten die nog moeten komen.";
+  if (!zelfdeSoort(a, b, config)) return "Ruilen kan alleen met een dienst van dezelfde soort (weekend/feestdag of doordeweeks), anders klopt het pakket niet meer.";
+  return null;
+}

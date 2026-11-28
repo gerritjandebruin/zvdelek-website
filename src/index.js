@@ -7,7 +7,7 @@
 
 import config from "../seizoen.json";
 import {
-  controleerKeuze, dienstDagen, kortDatum, magZelfWijzigen, vandaag, zelfdeSoort, zoekPakket,
+  controleerKeuze, dienstDagen, kortDatum, magZelfWijzigen, ruilFout, vandaag, zelfdeSoort, zoekPakket,
 } from "../public/regels.js";
 import { dienstenTekst, maakIcs, stuurMail } from "./mail.js";
 
@@ -68,6 +68,18 @@ async function route(request, env) {
     return json({ ok: true });
   }
 
+  if (pad === "/api/verplaats" && methode === "POST") {
+    const { van, naar } = await request.json().catch(() => ({}));
+    return json(await verplaatsEigen(env, gebruiker, van, naar, nu));
+  }
+  if (pad === "/api/ruil" && methode === "GET") return json(await mijnRuilverzoeken(env, gebruiker));
+  if (pad === "/api/ruil" && methode === "POST") {
+    const { mijn, jouw } = await request.json().catch(() => ({}));
+    return json(await vraagRuil(env, gebruiker, mijn, jouw, nu, url.origin));
+  }
+  const ruil = pad.match(/^\/api\/ruil\/([\w-]+)\/(accepteer|afwijzen|intrekken)$/);
+  if (ruil && methode === "POST") return json(await beantwoordRuil(env, gebruiker, ruil[1], ruil[2], nu));
+
   if (pad.startsWith("/api/beheer/")) {
     if (!gebruiker.beheerder) throw new Fout(403, "Alleen voor de beheerder.");
     return beheer(request, env, pad.slice("/api/beheer/".length), methode, nu, gebruiker);
@@ -82,9 +94,10 @@ function vandaagVoor(env) {
   return env.TEST_VANDAAG || vandaag();
 }
 
+/** Alles wat regels.js in de browser nodig heeft; alleen `beheerders` blijft binnen. */
 function publiekeConfig(nu) {
-  const { jaar, seizoen, tijden, pakketten, inschrijvingOpen, wijzigenTotDagenVooraf, contact } = config;
-  return { jaar, seizoen, tijden, pakketten, inschrijvingOpen, wijzigenTotDagenVooraf, contact, vandaag: nu };
+  const { beheerders, ...rest } = config;
+  return { ...rest, vandaag: nu };
 }
 
 const dienstOp = new Map(dienstDagen(config).map((d) => [d.datum, d]));
@@ -281,11 +294,147 @@ async function bevestig(env, relatie, inleiding) {
 }
 
 async function annuleer(env, relatie, inleiding) {
+  await vervalVerzoeken(env, await datumsVan(env, relatie));
   await env.DB.batch([
     env.DB.prepare("DELETE FROM diensten WHERE seizoen = ? AND relatie = ?").bind(SEIZOEN, relatie),
     env.DB.prepare("DELETE FROM inschrijvingen WHERE seizoen = ? AND relatie = ?").bind(SEIZOEN, relatie),
   ]);
   return bevestig(env, relatie, inleiding);
+}
+
+// ---------- ruilen door leden ----------
+
+async function eigenaar(env, datum) {
+  return (await env.DB.prepare("SELECT relatie FROM diensten WHERE datum = ?").bind(datum).first())?.relatie ?? null;
+}
+
+async function relatieNaam(env, relatie) {
+  return (await inschrijvingVan(env, relatie))?.naam ?? (await zoekRelatie(env, relatie))?.naam ?? relatie;
+}
+
+/** Losse mail aan alle adressen van een relatie; geeft dezelfde status als bevestig. */
+async function mailRelatie(env, relatie, onderwerp, tekst) {
+  const { results } = await env.DB.prepare("SELECT email FROM leden WHERE relatie = ?").bind(relatie).all();
+  if (!results.length) return "geen adres";
+  try {
+    await stuurMail(env, { aan: results.map((r) => r.email), onderwerp, tekst });
+    return "verstuurd";
+  } catch (e) {
+    console.error(e);
+    return "mislukt";
+  }
+}
+
+/** Open ruilverzoeken over deze data kloppen niet meer. */
+async function vervalVerzoeken(env, datums, behalve = "") {
+  for (const d of datums) {
+    await env.DB.prepare(
+      `UPDATE ruilverzoeken SET status = 'vervallen'
+       WHERE status = 'open' AND id != ? AND (van_datum = ? OR naar_datum = ?)`).bind(behalve, d, d).run();
+  }
+}
+
+const tijdVan = (datum) => { const d = dienstOp.get(datum); return `${kortDatum(datum)} ${d.van}–${d.tot}`; };
+
+async function verplaatsEigen(env, gebruiker, van, naar, nu) {
+  if (!gebruiker.relatie) throw new Fout(403, "Alleen leden kunnen diensten verplaatsen.");
+  const fout = ruilFout(van, naar, config, nu);
+  if (fout) throw new Fout(400, fout);
+  if ((await eigenaar(env, van)) !== gebruiker.relatie) throw new Fout(403, "Dat is niet jouw dienst.");
+  if (await eigenaar(env, naar)) throw new Fout(409, `${kortDatum(naar)} is al bezet. Stel een ruil voor.`);
+  try {
+    await env.DB.prepare("UPDATE diensten SET datum = ? WHERE datum = ? AND relatie = ?").bind(naar, van, gebruiker.relatie).run();
+  } catch {
+    throw new Fout(409, `${kortDatum(naar)} is net door iemand anders gekozen.`);
+  }
+  await vervalVerzoeken(env, [van]);
+  return { ok: true, mail: await bevestig(env, gebruiker.relatie, `${gebruiker.naam} heeft de dienst van ${kortDatum(van)} verplaatst naar ${kortDatum(naar)}.`) };
+}
+
+async function vraagRuil(env, gebruiker, mijn, jouw, nu, origin) {
+  if (!gebruiker.relatie) throw new Fout(403, "Alleen leden kunnen ruilen.");
+  const fout = ruilFout(mijn, jouw, config, nu);
+  if (fout) throw new Fout(400, fout);
+  if ((await eigenaar(env, mijn)) !== gebruiker.relatie) throw new Fout(403, "Dat is niet jouw dienst.");
+  const ander = await eigenaar(env, jouw);
+  if (!ander) throw new Fout(400, `Op ${kortDatum(jouw)} heeft nog niemand dienst; die kun je gewoon kiezen met verplaatsen.`);
+  if (ander === gebruiker.relatie) throw new Fout(400, "Die dienst is al van jou.");
+  const dubbel = await env.DB.prepare("SELECT 1 FROM ruilverzoeken WHERE status = 'open' AND van_datum = ? AND naar_datum = ?").bind(mijn, jouw).first();
+  if (dubbel) throw new Fout(409, "Dit ruilverzoek staat al open.");
+  const kanInloggen = await env.DB.prepare("SELECT 1 FROM leden WHERE relatie = ?").bind(ander).first();
+  if (!kanInloggen) throw new Fout(400, `${await relatieNaam(env, ander)} heeft geen mailadres en kan dus niet online ruilen. Spreek het samen af en mail de ruil aan ${config.contact}.`);
+
+  const id = crypto.randomUUID();
+  await env.DB.prepare(
+    `INSERT INTO ruilverzoeken (id, seizoen, van_datum, van_relatie, naar_datum, naar_relatie, door, aangemaakt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, SEIZOEN, mijn, gebruiker.relatie, jouw, ander, gebruiker.email, new Date().toISOString()).run();
+  const naam = await relatieNaam(env, ander);
+  const mail = await mailRelatie(env, ander, `Ruilverzoek havendienst ${kortDatum(jouw)} - ZV de Lek`,
+    `Hallo ${naam},\n\n${gebruiker.relatienaam} wil graag een dienst met je ruilen:\n\n- jij neemt ${tijdVan(mijn)} over\n- ${gebruiker.relatienaam} neemt jouw dienst van ${tijdVan(jouw)} over\n\nAccepteren of afwijzen doe je op het dienstenrooster: ${origin}\nLog in met je e-mailadres; het verzoek staat bovenaan.\n\nZV de Lek`);
+  return { ok: true, mail };
+}
+
+async function mijnRuilverzoeken(env, gebruiker) {
+  if (!gebruiker.relatie) return { ontvangen: [], verstuurd: [] };
+  const { results } = await env.DB.prepare(
+    `SELECT r.*, iv.naam AS van_naam, inr.naam AS naar_naam FROM ruilverzoeken r
+     LEFT JOIN inschrijvingen iv ON iv.seizoen = r.seizoen AND iv.relatie = r.van_relatie
+     LEFT JOIN inschrijvingen inr ON inr.seizoen = r.seizoen AND inr.relatie = r.naar_relatie
+     WHERE r.seizoen = ? AND r.status = 'open' AND (r.van_relatie = ? OR r.naar_relatie = ?)
+     ORDER BY r.aangemaakt`).bind(SEIZOEN, gebruiker.relatie, gebruiker.relatie).all();
+  const ontvangen = results.filter((r) => r.naar_relatie === gebruiker.relatie)
+    .map((r) => ({ id: r.id, naam: r.van_naam, jouwDatum: r.naar_datum, hunDatum: r.van_datum }));
+  const verstuurd = results.filter((r) => r.van_relatie === gebruiker.relatie)
+    .map((r) => ({ id: r.id, naam: r.naar_naam, jouwDatum: r.van_datum, hunDatum: r.naar_datum }));
+  return { ontvangen, verstuurd };
+}
+
+async function beantwoordRuil(env, gebruiker, id, actie, nu) {
+  const v = await env.DB.prepare("SELECT * FROM ruilverzoeken WHERE id = ?").bind(id).first();
+  if (!v || v.status !== "open") throw new Fout(409, "Dit ruilverzoek staat niet meer open.");
+  const isOntvanger = v.naar_relatie === gebruiker.relatie;
+  const isAanvrager = v.van_relatie === gebruiker.relatie;
+  const zet = (status) => env.DB.prepare("UPDATE ruilverzoeken SET status = ? WHERE id = ?").bind(status, id).run();
+
+  if (actie === "intrekken") {
+    if (!isAanvrager) throw new Fout(403, "Alleen wie het verzoek deed, kan het intrekken.");
+    await zet("ingetrokken");
+    return { ok: true };
+  }
+  if (!isOntvanger) throw new Fout(403, "Dit verzoek is niet aan jou gericht.");
+  if (actie === "afwijzen") {
+    await zet("afgewezen");
+    const mail = await mailRelatie(env, v.van_relatie, "Ruilverzoek afgewezen - ZV de Lek",
+      `Hallo ${await relatieNaam(env, v.van_relatie)},\n\n${gebruiker.relatienaam} kan helaas niet ruilen: je dienst van ${tijdVan(v.van_datum)} blijft staan. Probeer het eventueel met een ander lid.\n\nZV de Lek`);
+    return { ok: true, mail };
+  }
+
+  // Accepteren: klopt alles nog? Iemand kan intussen hebben verplaatst of geannuleerd.
+  const nogGoed = !ruilFout(v.van_datum, v.naar_datum, config, nu)
+    && (await eigenaar(env, v.van_datum)) === v.van_relatie
+    && (await eigenaar(env, v.naar_datum)) === v.naar_relatie;
+  if (!nogGoed) {
+    await zet("vervallen");
+    throw new Fout(409, "Dit ruilverzoek klopt niet meer: een van de diensten is intussen veranderd of al geweest.");
+  }
+  const [a, b] = await env.DB.batch([
+    env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ? AND relatie = ?").bind(v.naar_relatie, v.van_datum, v.van_relatie),
+    env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ? AND relatie = ?").bind(v.van_relatie, v.naar_datum, v.naar_relatie),
+    env.DB.prepare("UPDATE ruilverzoeken SET status = 'geaccepteerd' WHERE id = ?").bind(id),
+  ]);
+  if (a.meta.changes !== 1 || b.meta.changes !== 1) {
+    // Precies tussen controle en ruil veranderd: de halve ruil terugdraaien.
+    await env.DB.batch([
+      ...(a.meta.changes ? [env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ?").bind(v.van_relatie, v.van_datum)] : []),
+      ...(b.meta.changes ? [env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ?").bind(v.naar_relatie, v.naar_datum)] : []),
+      env.DB.prepare("UPDATE ruilverzoeken SET status = 'vervallen' WHERE id = ?").bind(id),
+    ]);
+    throw new Fout(409, "Dit ruilverzoek klopt niet meer: een van de diensten is intussen veranderd.");
+  }
+  await vervalVerzoeken(env, [v.van_datum, v.naar_datum], id);
+  const tekst = `De ruil tussen ${await relatieNaam(env, v.van_relatie)} (${kortDatum(v.van_datum)}) en ${gebruiker.relatienaam} (${kortDatum(v.naar_datum)}) is rond.`;
+  const mails = [await bevestig(env, v.van_relatie, tekst), await bevestig(env, v.naar_relatie, tekst)];
+  return { ok: true, mail: mails.find((m) => m !== "verstuurd") ?? "verstuurd" };
 }
 
 // ---------- beheer ----------
@@ -359,6 +508,7 @@ async function beheer(request, env, actie, methode, nu, gebruiker) {
     } catch {
       throw new Fout(409, `${kortDatum(naar)} is al bezet. Gebruik ruilen.`);
     }
+    await vervalVerzoeken(env, [van]);
     return json({ ok: true, mail: await bevestig(env, rij.relatie, `Je dienst van ${kortDatum(van)} is verplaatst naar ${kortDatum(naar)}.`) });
   }
 
@@ -373,6 +523,7 @@ async function beheer(request, env, actie, methode, nu, gebruiker) {
       env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ?").bind(rb.relatie, a),
       env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ?").bind(ra.relatie, b),
     ]);
+    await vervalVerzoeken(env, [a, b]);
     const mails = [
       await bevestig(env, ra.relatie, `Je dienst van ${kortDatum(a)} is geruild voor ${kortDatum(b)}.`),
       await bevestig(env, rb.relatie, `Je dienst van ${kortDatum(b)} is geruild voor ${kortDatum(a)}.`),

@@ -8,8 +8,13 @@ Met deze tool schrijven leden zich in voor de haven- en kantinediensten. Hij ver
 - Wie inlogt vult zijn e-mailadres in. Staat dat adres in de ledenlijst, dan krijgt hij een inloglink. De link werkt een uur; daarna blijft hij 30 dagen ingelogd.
 - Het lid kiest één pakket en daarna zijn data. De pagina toont alleen vrije data, telt mee en zet de knop pas aan als het pakket compleet is. De server controleert alles opnieuw. Eén lid per dienst en één pakket per lid per seizoen worden afgedwongen door de database.
 - Daarna krijgen alle adressen van het lid een bevestigingsmail met alle data en een agendabestand (`.ics`).
-- Ingelogde leden zien het hele rooster met namen (geen mailadressen), zodat ze onderling kunnen ruilen. Een ruil geven ze door aan het adres in `contact`.
-- Een lid kan zelf annuleren tot `wijzigenTotDagenVooraf` dagen voor zijn eerste dienst, en daarna opnieuw kiezen. Later wijzigen gaat via `contact`.
+- Ingelogde leden zien het hele rooster met namen (geen mailadressen).
+- **Ruilen en verplaatsen doen leden zelf**, tot de dag van de dienst en alleen binnen dezelfde soort (weekend/feestdag of doordeweeks), zodat het pakket blijft kloppen:
+  - Verplaatsen naar een vrije datum gaat direct.
+  - Ruilen met een ander lid is een verzoek: dat lid krijgt een mail, ziet het verzoek na inloggen bovenaan en accepteert of wijst af. Pas bij accepteren wisselen de diensten, en dan krijgen beide leden hun nieuwe data per mail. Wie het verzoek deed, kan het intrekken.
+  - Verandert een van de twee diensten intussen (verplaatst, geannuleerd, al geweest), dan vervalt het verzoek vanzelf.
+  - Met een lid zonder mailadres kan niet online geruild worden; die ruil regelt de beheerder.
+- Een lid kan zijn hele inschrijving zelf annuleren tot `wijzigenTotDagenVooraf` dagen voor zijn eerste dienst, en daarna opnieuw kiezen. Later gaat dat via `contact`.
 - De beheerder (de adressen in `beheerders`) ziet op `/beheer.html` het rooster met mailadressen. Daar kan hij:
   - het rooster als CSV voor Excel downloaden;
   - een dienst verplaatsen of twee diensten laten ruilen. Dat kan alleen binnen dezelfde soort, zodat het pakket blijft kloppen;

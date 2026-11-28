@@ -1,4 +1,4 @@
-import { controleerKeuze, kortDatum, telKeuze, zoekPakket } from "./regels.js";
+import { controleerKeuze, kortDatum, ruilFout, telKeuze, zoekPakket } from "./regels.js";
 
 const $ = (id) => document.getElementById(id);
 const toon = (id, aan = true) => { $(id).hidden = !aan; };
@@ -31,6 +31,7 @@ const soortNaam = { weekend: "weekend- of feestdag", doordeweeks: "doordeweekse 
 let config;
 let gekozen = new Set();
 let vrij = [];
+let rooster = [];
 
 async function start() {
   config = await api("/api/config");
@@ -54,6 +55,7 @@ async function start() {
   toon("voet");
   toon("beheerLink", ik.beheerder);
   await laadRooster();
+  await laadRuil();
 
   if (ik.inschrijving) return toonMijn(ik);
   if (!ik.relatie) return;
@@ -66,7 +68,7 @@ async function start() {
 
 /** Haal het rooster op; vrij = de data die nog te kiezen zijn. */
 async function laadRooster() {
-  const rooster = await api("/api/diensten");
+  rooster = await api("/api/diensten");
   vrij = rooster.filter((d) => d.datum > config.vandaag && !d.naam);
   const tbody = $("rooster");
   tbody.innerHTML = "";
@@ -100,14 +102,105 @@ function toonMijn(ik) {
   ul.innerHTML = "";
   for (const d of ik.inschrijving.diensten) {
     const li = document.createElement("li");
-    li.textContent = `${kortDatum(d.datum)}, ${d.van}–${d.tot}${d.feestdag ? ` (${d.feestdag})` : ""}`;
+    li.append(`${kortDatum(d.datum)}, ${d.van}–${d.tot}${d.feestdag ? ` (${d.feestdag})` : ""} `);
+    if (d.datum > config.vandaag) li.append(ruilKeuze(d.datum));
     ul.append(li);
   }
-  $("wijzigUitleg").textContent = ik.magWijzigen
-    ? `Wil je andere data? Annuleer je inschrijving en kies opnieuw. Dat kan tot ${config.wijzigenTotDagenVooraf} dagen voor je eerste dienst.`
-    : `Wijzigen kan nu alleen nog via ${config.contact}.`;
+  $("wijzigUitleg").textContent = "Kun je een keer niet? Verplaats je dienst naar een vrije datum of vraag een ander lid om te ruilen; dat kan tot de dag zelf, binnen dezelfde soort dienst. "
+    + (ik.magWijzigen
+      ? `Je hele inschrijving annuleren kan tot ${config.wijzigenTotDagenVooraf} dagen voor je eerste dienst.`
+      : `Annuleren kan nu alleen nog via ${config.contact}.`);
   toon("annuleer", ik.magWijzigen);
   toon("mijn");
+}
+
+/** Keuzelijst bij een eigen dienst: verplaatsen naar een vrije datum of ruilen met een ander lid. */
+function ruilKeuze(mijn) {
+  const span = document.createElement("span");
+  span.className = "ruil";
+  const select = document.createElement("select");
+  const optie = (parent, waarde, tekst) => {
+    const o = document.createElement("option");
+    o.value = waarde;
+    o.textContent = tekst;
+    parent.append(o);
+  };
+  optie(select, "", "Ruilen of verplaatsen…");
+  const kan = rooster.filter((d) => !d.eigen && !ruilFout(mijn, d.datum, config, config.vandaag));
+  const groepVrij = document.createElement("optgroup");
+  groepVrij.label = "Verplaatsen naar een vrije datum";
+  const groepRuil = document.createElement("optgroup");
+  groepRuil.label = "Ruilen met";
+  for (const d of kan) {
+    if (d.naam) optie(groepRuil, `ruil:${d.datum}`, `${kortDatum(d.datum)}: ${d.naam}`);
+    else optie(groepVrij, `vrij:${d.datum}`, kortDatum(d.datum));
+  }
+  select.append(groepVrij, groepRuil);
+  const knop = document.createElement("button");
+  knop.className = "licht";
+  knop.textContent = "Doen";
+  knop.addEventListener("click", async () => {
+    const [soort, datum] = select.value.split(":");
+    if (!datum) return;
+    try {
+      if (soort === "vrij") {
+        const r = await api("/api/verplaats", { method: "POST", body: { van: mijn, naar: datum } });
+        melding(mailMelding(r.mail, `Je dienst van ${kortDatum(mijn)} is verplaatst naar ${kortDatum(datum)}.`));
+      } else {
+        await api("/api/ruil", { method: "POST", body: { mijn, jouw: datum } });
+        const naam = rooster.find((d) => d.datum === datum)?.naam;
+        melding(`Ruilverzoek verstuurd: ${naam} krijgt een mail en kan het online accepteren. Tot die tijd blijft je dienst staan.`);
+      }
+      await herlaad();
+    } catch (e) { melding(e.message, "fout"); }
+  });
+  span.append(select, " ", knop);
+  return span;
+}
+
+async function laadRuil() {
+  const { ontvangen, verstuurd } = await api("/api/ruil");
+  const lijst = $("ruilLijst");
+  lijst.innerHTML = "";
+  const regel = (tekst, knoppen) => {
+    const p = document.createElement("p");
+    p.className = "rij";
+    p.append(tekst);
+    for (const [label, klasse, actie] of knoppen) {
+      const b = document.createElement("button");
+      b.textContent = label;
+      if (klasse) b.className = klasse;
+      b.addEventListener("click", actie);
+      p.append(b);
+    }
+    lijst.append(p);
+  };
+  const beantwoord = (id, actie, ok) => async () => {
+    try {
+      await api(`/api/ruil/${id}/${actie}`, { method: "POST" });
+      melding(ok);
+      await herlaad();
+    } catch (e) { melding(e.message, "fout"); await herlaad(); }
+  };
+  for (const v of ontvangen) {
+    regel(`${v.naam} wil ruilen: jij neemt ${kortDatum(v.hunDatum)} over, ${v.naam} neemt jouw ${kortDatum(v.jouwDatum)}.`, [
+      ["Accepteren", "", beantwoord(v.id, "accepteer", "De ruil is rond. Jullie krijgen allebei een mail met de nieuwe data.")],
+      ["Afwijzen", "licht", beantwoord(v.id, "afwijzen", `Afgewezen; ${v.naam} krijgt een mail.`)],
+    ]);
+  }
+  for (const v of verstuurd) {
+    regel(`Je hebt ${v.naam} gevraagd jouw ${kortDatum(v.jouwDatum)} te ruilen voor ${kortDatum(v.hunDatum)}. Wacht op antwoord.`, [
+      ["Intrekken", "licht", beantwoord(v.id, "intrekken", "Ruilverzoek ingetrokken.")],
+    ]);
+  }
+  toon("ruilBlok", ontvangen.length + verstuurd.length > 0);
+}
+
+async function herlaad() {
+  await laadRooster();
+  await laadRuil();
+  const ik = await api("/api/ik");
+  if (ik.inschrijving) toonMijn(ik);
 }
 
 function toonKiezen() {

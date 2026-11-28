@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import echteConfig from "../seizoen.json" with { type: "json" };
 import {
-  controleerKeuze, dagSoort, dienstDagen, magZelfWijzigen, plusDagen, telKeuze, vandaag, zelfdeSoort,
+  controleerKeuze, dagSoort, dienstDagen, magZelfWijzigen, plusDagen, ruilFout, telKeuze, vandaag, zelfdeSoort,
 } from "../public/regels.js";
 
 // Vaste testconfig, los van het echte seizoen, zodat de tests niet breken als
@@ -136,6 +136,23 @@ describe("magZelfWijzigen", () => {
 describe("zelfdeSoort (ruilen en verplaatsen)", () => {
   it("weekend met feestdag mag", () => expect(zelfdeSoort(WE[0], "2027-04-27", config)).toBe(true));
   it("weekend met doordeweeks niet", () => expect(zelfdeSoort(WE[0], DW[0], config)).toBe(false));
+});
+
+describe("ruilFout (ruilen en verplaatsen door leden)", () => {
+  const nu = "2027-04-16";
+  it("weekend met weekend mag", () => expect(ruilFout(WE[0], WE[1], config, nu)).toBeNull());
+  it("weekend met feestdag mag", () => expect(ruilFout(WE[0], "2027-04-27", config, nu)).toBeNull());
+  it("doordeweeks met doordeweeks mag", () => expect(ruilFout(DW[0], DW[3], config, nu)).toBeNull());
+  it("weekend met doordeweeks niet", () => expect(ruilFout(WE[0], DW[0], config, nu)).toMatch(/dezelfde soort/));
+  it("dezelfde datum niet", () => expect(ruilFout(WE[0], WE[0], config, nu)).toMatch(/verschillende/));
+  it("een dienst die al geweest is of vandaag is niet", () => {
+    expect(ruilFout(WE[0], WE[1], config, "2027-04-17")).toMatch(/nog moeten komen/);
+    expect(ruilFout(WE[1], WE[2], config, "2027-04-17")).toBeNull();
+  });
+  it("buiten het seizoen of op een dag zonder dienst niet", () => {
+    expect(ruilFout(WE[0], "2027-10-02", config, nu)).toMatch(/geen dienst/);
+    expect(ruilFout("2027-06-13", "2027-06-12", config, nu)).toMatch(/geen dienst/);
+  });
 });
 
 describe("hulpfuncties", () => {
