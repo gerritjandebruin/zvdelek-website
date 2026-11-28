@@ -36,5 +36,6 @@ ul.diensten { padding-left: 20px; }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rand); }
 tr.vrij td { color: var(--grijs); }
+tr.eigen td { background: var(--blauw-licht); font-weight: 600; }
 .tabel { overflow-x: auto; }
 [hidden] { display: none !important; }

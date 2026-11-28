@@ -3,9 +3,10 @@
 
 import { kortDatum } from "../public/regels.js";
 
+/** aan: lijst met adressen; één mail aan allemaal. */
 export async function stuurMail(env, { aan, onderwerp, tekst, bijlage }) {
   if (!env.GRAPH_CLIENT_SECRET) {
-    console.log(`\n=== MAIL (niet verstuurd) aan ${aan} ===\nOnderwerp: ${onderwerp}\n\n${tekst}\n${bijlage ? `[bijlage ${bijlage.naam}]\n` : ""}===`);
+    console.log(`\n=== MAIL (niet verstuurd) aan ${aan.join(", ")} ===\nOnderwerp: ${onderwerp}\n\n${tekst}\n${bijlage ? `[bijlage ${bijlage.naam}]\n` : ""}===`);
     return;
   }
   const tokenRes = await fetch(`https://login.microsoftonline.com/${env.GRAPH_TENANT_ID}/oauth2/v2.0/token`, {
@@ -23,7 +24,7 @@ export async function stuurMail(env, { aan, onderwerp, tekst, bijlage }) {
   const message = {
     subject: onderwerp,
     body: { contentType: "Text", content: tekst },
-    toRecipients: [{ emailAddress: { address: aan } }],
+    toRecipients: aan.map((address) => ({ emailAddress: { address } })),
   };
   if (bijlage) {
     message.attachments = [{

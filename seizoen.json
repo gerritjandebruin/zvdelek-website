@@ -1,9 +1,8 @@
 {
   "jaar": 2027,
-  "seizoen": { "van": "2027-04-17", "tot": "2027-09-27" },
+  "seizoen": { "van": "2027-05-01", "tot": "2027-09-30" },
   "inschrijvingOpen": "2027-02-01",
   "feestdagen": {
-    "2027-04-27": "Koningsdag",
     "2027-05-05": "Bevrijdingsdag",
     "2027-05-06": "Hemelvaartsdag",
     "2027-05-16": "Eerste Pinksterdag",
@@ -21,6 +20,6 @@
   ],
   "wijzigenTotDagenVooraf": 14,
   "beheerders": ["penningmeester@zvdelek.nl"],
-  "contact": "penningmeester@zvdelek.nl",
+  "contact": "gastvrijheid@zvdelek.nl",
   "locatie": "Clubhuis ZV de Lek, Lekboulevard 31, Nieuwegein"
 }

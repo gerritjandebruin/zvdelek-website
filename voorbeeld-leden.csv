@@ -1,4 +1,6 @@
-naam;email
-Anna Testlid;anna@example.com
-Bert Testlid;bert@example.com
-Cora Testlid;cora@example.com
+relatie;relatienaam;naam;email
+R901;Anna Testlid;Anna Testlid;anna@example.com
+R901;Anna Testlid;Arie Testpartner;arie@example.com
+R902;Bert Testlid;Bert Testlid;bert@example.com
+R903;Cora Testlid;Cora Testlid;cora@example.com
+R904;Dirk Zondermail;Dirk Zondermail;

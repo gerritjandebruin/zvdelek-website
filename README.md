@@ -4,15 +4,17 @@ Met deze tool schrijven leden zich in voor de haven- en kantinediensten. Hij ver
 
 ## Hoe het werkt
 
-- Een lid vult zijn e-mailadres in. Staat dat adres in de ledenlijst, dan krijgt hij een inloglink. De link werkt een uur; daarna blijft het lid 30 dagen ingelogd.
+- Het pakket hoort bij een **relatie**: een lid of aspirant uit de administratie (één boot). Iedereen met een mailadres bij die relatie kan inloggen, dus ook een partner, en schrijft dan in namens het lid.
+- Wie inlogt vult zijn e-mailadres in. Staat dat adres in de ledenlijst, dan krijgt hij een inloglink. De link werkt een uur; daarna blijft hij 30 dagen ingelogd.
 - Het lid kiest één pakket en daarna zijn data. De pagina toont alleen vrije data, telt mee en zet de knop pas aan als het pakket compleet is. De server controleert alles opnieuw. Eén lid per dienst en één pakket per lid per seizoen worden afgedwongen door de database.
-- Daarna krijgt het lid een bevestigingsmail met alle data en een agendabestand (`.ics`).
-- Een lid kan zelf annuleren tot `wijzigenTotDagenVooraf` dagen voor zijn eerste dienst, en daarna opnieuw kiezen. Later wijzigen gaat via de havencommissie.
-- De havencommissie (de adressen in `beheerders`) ziet op `/beheer.html` het rooster. Daar kan de commissie:
+- Daarna krijgen alle adressen van het lid een bevestigingsmail met alle data en een agendabestand (`.ics`).
+- Ingelogde leden zien het hele rooster met namen (geen mailadressen), zodat ze onderling kunnen ruilen. Een ruil geven ze door aan het adres in `contact`.
+- Een lid kan zelf annuleren tot `wijzigenTotDagenVooraf` dagen voor zijn eerste dienst, en daarna opnieuw kiezen. Later wijzigen gaat via `contact`.
+- De beheerder (de adressen in `beheerders`) ziet op `/beheer.html` het rooster met mailadressen. Daar kan hij:
   - het rooster als CSV voor Excel downloaden;
   - een dienst verplaatsen of twee diensten laten ruilen. Dat kan alleen binnen dezelfde soort, zodat het pakket blijft kloppen;
   - een inschrijving annuleren;
-  - iemand inschrijven namens een lid;
+  - iemand inschrijven namens een lid, ook een lid zonder mailadres;
   - zien wie nog niet ingeschreven is.
 
   Bij elke wijziging krijgt het lid een mail met zijn actuele data.
@@ -26,7 +28,8 @@ De onderdelen:
 | `src/index.js` | De Cloudflare Worker: inloggen, boeken, beheer |
 | `src/mail.js` | Mail via Microsoft Graph, plus het agendabestand |
 | `migrations/` | Databaseschema (Cloudflare D1) |
-| `scripts/importeer-leden.js` | Zet een ledenlijst (CSV) in de database |
+| `scripts/leden-uit-administratie.py` | Maakt `leden.csv` uit `administratie.xlsx` van de penningmeester |
+| `scripts/importeer-leden.js` | Zet `leden.csv` in de database |
 | `test/` | Tests van de pakketregels (`npm test`) |
 
 Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 GB). De mail gaat via de Microsoft 365-tenant van de vereniging.
@@ -40,7 +43,13 @@ Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 
    - `feestdagen`: alleen feestdagen binnen het seizoen. Een feestdag door de week telt als weekenddienst;
    - `geenDienst`: dagen zonder dienst, bijvoorbeeld een clubfeest, als `{"2027-06-12": "Clubfeest"}`;
    - zo nodig `pakketten`, `tijden`, `beheerders` en `contact`.
-2. Zet de ledenlijst klaar als `leden.csv`, met een kopregel en de kolommen `naam` en `email`, gescheiden door `;` of `,`. Andere kolommen worden genegeerd. Het bestand staat in `.gitignore` omdat er persoonsgegevens in staan; gooi het na de import weg.
+2. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid of Aspirant die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
+
+   ```powershell
+   python scripts\leden-uit-administratie.py "C:\Users\gerri\Zeilvereniging de Lek\Zeilvereniging de Lek-Bestuur - Documents\administratie.xlsx" leden.csv
+   ```
+
+   Zonder de administratie kan het ook met de hand: een CSV-bestand met de kolommen `relatie;relatienaam;naam;email`, zoals `voorbeeld-leden.csv`. `leden.csv` staat in `.gitignore` omdat er persoonsgegevens in staan; gooi het na de import weg.
 3. Draai:
 
    ```powershell
@@ -55,7 +64,7 @@ Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 
    npm run deploy
    ```
 
-Inschrijvingen van vorige jaren blijven in de database staan; elk seizoen telt los, op basis van `jaar`. Een nieuw lid halverwege het seizoen? Voeg hem toe aan de CSV en importeer opnieuw: de ledenlijst wordt vervangen en de inschrijvingen blijven staan.
+Inschrijvingen van vorige jaren blijven in de database staan; elk seizoen telt los, op basis van `jaar`. Een nieuw lid halverwege het seizoen? Werk de administratie bij en draai stap 2 en de import opnieuw: de ledenlijst wordt vervangen en de inschrijvingen blijven staan.
 
 ## Lokaal draaien
 
@@ -79,7 +88,7 @@ npm run leden:lokaal -- voorbeeld-leden.csv
 npm run dev
 ```
 
-Open daarna http://localhost:8787. Zonder Graph-secret worden mails niet verstuurd maar in de terminal getoond, inclusief de inloglink. `TEST_VANDAAG` in `.dev.vars` speelt een datum na, zodat de inschrijving lokaal al open is. Log in als een adres uit `beheerders` om `/beheer.html` te zien.
+Open daarna http://localhost:8787. Zonder Graph-secret worden mails niet verstuurd maar in de terminal getoond, inclusief de inloglink. `TEST_VANDAAG` in `.dev.vars` speelt een datum na, zodat de inschrijving lokaal al open is. Log in als een adres uit `beheerders` om `/beheer.html` te zien. In `voorbeeld-leden.csv` heeft Anna een partner (Arie) en heeft Dirk geen mailadres.
 
 Bij de eerste `npm install` vraagt npm om de install-scripts van `esbuild` en `workerd` goed te keuren. Die staan al in `allowScripts` in `package.json`.
 
@@ -111,7 +120,8 @@ Dit doe je één keer, met het Cloudflare-account van de vereniging.
 ## Keuzes
 
 - **Inloggen met een link per mail in plaats van een wachtwoord.** Daarmee zijn er geen wachtwoorden om te beheren, is één pakket per lid echt af te dwingen en bewijst het lid dat het adres van hem is. De link is binnen het uur herbruikbaar, omdat virusscanners in de mail (zoals Microsoft Defender) links vaak al vóór het lid openen.
-- **Leden zien geen namen bij bezette data**, alleen de havencommissie. Dat is een privacykeuze.
+- **Eén pakket per relatie, niet per mailadres.** Anders zouden lid en partner samen twee pakketten kunnen kiezen.
+- **Leden zien namen, geen mailadressen.** Het rooster is alleen zichtbaar na inloggen; mailadressen ziet alleen de beheerder.
 - **Alternatieven die zijn afgevallen:**
   - Microsoft Bookings en Forms/Power Automate kunnen de pakketregels niet afdwingen.
   - Google Apps Script met een Sheet zou een Google-account naast Microsoft 365 vragen en is lastiger te testen.

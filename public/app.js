@@ -41,6 +41,7 @@ async function start() {
   $("tijden").textContent = `Weekend en feestdagen ${config.tijden.weekend.van}–${config.tijden.weekend.tot}, doordeweeks ${config.tijden.doordeweeks.van}–${config.tijden.doordeweeks.tot}. Seizoen ${kortDatum(config.seizoen.van)} t/m ${kortDatum(config.seizoen.tot)} ${config.jaar}.`;
   $("uitlegTekst").textContent = "Elk lid draait één pakket diensten per seizoen. Kies een pakket en daarna je data; je kunt pas inschrijven als het pakket compleet is. Je krijgt een bevestiging per mail.";
   toon("uitleg");
+  document.querySelectorAll(".contact").forEach((el) => { el.textContent = config.contact; });
 
   let ik;
   try {
@@ -49,18 +50,47 @@ async function start() {
     if (e.status === 401) return toon("login");
     throw e;
   }
-  $("wie").textContent = `Ingelogd als ${ik.naam}`;
+  $("wie").textContent = `Ingelogd als ${ik.naam}` + (ik.relatienaam && ik.relatienaam !== ik.naam ? ` (namens ${ik.relatienaam})` : "");
   toon("voet");
   toon("beheerLink", ik.beheerder);
+  await laadRooster();
 
   if (ik.inschrijving) return toonMijn(ik);
-  if (!ik.lid) return;
+  if (!ik.relatie) return;
   if (config.vandaag < config.inschrijvingOpen) {
     $("dichtTekst").textContent = `De inschrijving voor ${config.jaar} opent op ${kortDatum(config.inschrijvingOpen)}.`;
     return toon("dicht");
   }
-  vrij = await api("/api/diensten");
   toonKiezen();
+}
+
+/** Haal het rooster op; vrij = de data die nog te kiezen zijn. */
+async function laadRooster() {
+  const rooster = await api("/api/diensten");
+  vrij = rooster.filter((d) => d.datum > config.vandaag && !d.naam);
+  const tbody = $("rooster");
+  tbody.innerHTML = "";
+  for (const d of rooster) {
+    const tr = document.createElement("tr");
+    if (!d.naam) tr.className = "vrij";
+    if (d.eigen) tr.className = "eigen";
+    for (const tekst of [
+      kortDatum(d.datum) + (d.feestdag ? ` (${d.feestdag})` : ""),
+      `${d.van}–${d.tot}`,
+      d.naam ?? "vrij",
+    ]) {
+      const td = document.createElement("td");
+      td.textContent = tekst;
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  toon("roosterBlok");
+}
+
+function mailMelding(mail, basis) {
+  if (mail === "mislukt") return `${basis} De bevestigingsmail kon niet worden verstuurd; je data staan hieronder.`;
+  return `${basis} Je krijgt een bevestiging per mail.`;
 }
 
 function toonMijn(ik) {
@@ -75,7 +105,7 @@ function toonMijn(ik) {
   }
   $("wijzigUitleg").textContent = ik.magWijzigen
     ? `Wil je andere data? Annuleer je inschrijving en kies opnieuw. Dat kan tot ${config.wijzigenTotDagenVooraf} dagen voor je eerste dienst.`
-    : `Wijzigen kan nu alleen nog via de havencommissie: ${config.contact}.`;
+    : `Wijzigen kan nu alleen nog via ${config.contact}.`;
   toon("annuleer", ik.magWijzigen);
   toon("mijn");
 }
@@ -143,12 +173,13 @@ $("bevestig").addEventListener("click", async () => {
   $("bevestig").disabled = true;
   try {
     const r = await api("/api/boek", { method: "POST", body: { pakket: pakketId(), datums: [...gekozen].sort() } });
-    melding(r.mailFout ? "Je bent ingeschreven, maar de bevestigingsmail kon niet worden verstuurd. Je data staan hieronder." : "Je bent ingeschreven. Je krijgt een bevestiging per mail.");
+    melding(mailMelding(r.mail, "Je bent ingeschreven."));
     toon("kiezen", false);
+    await laadRooster();
     toonMijn(await api("/api/ik"));
   } catch (e) {
     melding(e.message, "fout");
-    vrij = await api("/api/diensten");
+    await laadRooster();
     gekozen = new Set([...gekozen].filter((d) => vrij.some((v) => v.datum === d)));
     tekenKalender();
   }
@@ -161,7 +192,7 @@ $("annuleer").addEventListener("click", async () => {
     melding("Je inschrijving is geannuleerd. Kies hieronder opnieuw.");
     toon("mijn", false);
     gekozen = new Set();
-    vrij = await api("/api/diensten");
+    await laadRooster();
     toonKiezen();
   } catch (e) { melding(e.message, "fout"); }
 });

@@ -1,5 +1,9 @@
 // Worker: API voor de dienstenrooster. De statische pagina's in public/ worden
 // door Cloudflare zelf geserveerd; alleen /api/* komt hier binnen.
+//
+// Een relatie (lid of aspirant, één boot) kiest één pakket. Iedereen met een
+// adres bij die relatie (hoofdcontact, partner) kan inloggen en namens de
+// relatie inschrijven.
 
 import config from "../seizoen.json";
 import {
@@ -46,27 +50,27 @@ async function route(request, env) {
   if (!gebruiker) throw new Fout(401, "Je bent niet ingelogd.");
 
   if (pad === "/api/ik" && methode === "GET") return json(await mijnStand(env, gebruiker, nu));
-  if (pad === "/api/diensten" && methode === "GET") return json(await vrijeDiensten(env, nu));
+  if (pad === "/api/diensten" && methode === "GET") return json(await rooster(env, gebruiker));
   if (pad === "/api/boek" && methode === "POST") {
-    const { pakket, datums } = await request.json();
-    const lid = await zoekLid(env, gebruiker.email);
-    if (!lid) throw new Fout(403, "Alleen leden kunnen diensten boeken.");
+    if (!gebruiker.relatie) throw new Fout(403, "Alleen leden kunnen diensten boeken.");
     if (nu < config.inschrijvingOpen) throw new Fout(403, `De inschrijving opent op ${kortDatum(config.inschrijvingOpen)}.`);
-    return json(await boek(env, lid, pakket, datums, nu));
+    const { pakket, datums } = await request.json();
+    return json(await boek(env, { relatie: gebruiker.relatie, naam: gebruiker.relatienaam }, pakket, datums, nu, gebruiker.email));
   }
   if (pad === "/api/annuleer" && methode === "POST") {
-    const datums = await datumsVan(env, gebruiker.email);
+    if (!gebruiker.relatie) throw new Fout(404, "Je hebt geen inschrijving.");
+    const datums = await datumsVan(env, gebruiker.relatie);
     if (!datums.length) throw new Fout(404, "Je hebt geen inschrijving.");
     if (!magZelfWijzigen(datums, nu, config)) {
       throw new Fout(403, `Annuleren kan tot ${config.wijzigenTotDagenVooraf} dagen voor je eerste dienst. Neem contact op met ${config.contact}.`);
     }
-    await annuleer(env, gebruiker.email, "Je hebt je inschrijving geannuleerd.");
+    await annuleer(env, gebruiker.relatie, `${gebruiker.naam} heeft de inschrijving geannuleerd.`);
     return json({ ok: true });
   }
 
   if (pad.startsWith("/api/beheer/")) {
-    if (!gebruiker.beheerder) throw new Fout(403, "Alleen voor de havencommissie.");
-    return beheer(request, env, pad.slice("/api/beheer/".length), methode, nu);
+    if (!gebruiker.beheerder) throw new Fout(403, "Alleen voor de beheerder.");
+    return beheer(request, env, pad.slice("/api/beheer/".length), methode, nu, gebruiker);
   }
   throw new Fout(404, "Onbekende route.");
 }
@@ -101,7 +105,13 @@ const normaal = (email) => String(email ?? "").trim().toLowerCase();
 const isBeheerder = (email) => config.beheerders.map(normaal).includes(email);
 
 async function zoekLid(env, email) {
-  return env.DB.prepare("SELECT email, naam FROM leden WHERE email = ?").bind(email).first();
+  return env.DB.prepare(
+    `SELECT l.email, l.naam, l.relatie, r.naam AS relatienaam
+     FROM leden l JOIN relaties r ON r.relatie = l.relatie WHERE l.email = ?`).bind(email).first();
+}
+
+async function zoekRelatie(env, relatie) {
+  return env.DB.prepare("SELECT relatie, naam FROM relaties WHERE relatie = ?").bind(relatie).first();
 }
 
 async function vraagLinkAan(request, env, url) {
@@ -127,9 +137,9 @@ async function vraagLinkAan(request, env, url) {
     .bind(await sha256(token), email, tijd + LINK_MINUTEN * 60000).run();
   const link = `${url.origin}/api/login?token=${token}`;
   await stuurMail(env, {
-    aan: email,
+    aan: [email],
     onderwerp: "Inloggen dienstenrooster ZV de Lek",
-    tekst: `Hallo ${lid?.naam ?? ""},\n\nMet deze link log je in op het dienstenrooster van ZV de Lek. De link werkt ${LINK_MINUTEN} minuten.\n\n${link}\n\nHeb je dit niet aangevraagd? Dan kun je deze mail negeren.\n\nHavencommissie ZV de Lek`,
+    tekst: `Hallo ${lid?.naam ?? ""},\n\nMet deze link log je in op het dienstenrooster van ZV de Lek. De link werkt ${LINK_MINUTEN} minuten.\n\n${link}\n\nHeb je dit niet aangevraagd? Dan kun je deze mail negeren.\n\nZV de Lek`,
   });
   return antwoord;
 }
@@ -168,7 +178,13 @@ async function haalGebruiker(request, env) {
   const lid = await zoekLid(env, rij.email);
   const beheerder = isBeheerder(rij.email);
   if (!lid && !beheerder) return null; // van de ledenlijst gehaald
-  return { email: rij.email, naam: lid?.naam ?? rij.email, lid: !!lid, beheerder };
+  return {
+    email: rij.email,
+    naam: lid?.naam ?? rij.email,
+    relatie: lid?.relatie ?? null,
+    relatienaam: lid?.relatienaam ?? null,
+    beheerder,
+  };
 }
 
 async function logUit(request, env) {
@@ -179,9 +195,9 @@ async function logUit(request, env) {
 
 // ---------- boeken ----------
 
-async function datumsVan(env, email) {
-  const { results } = await env.DB.prepare("SELECT datum FROM diensten WHERE seizoen = ? AND email = ? ORDER BY datum")
-    .bind(SEIZOEN, email).all();
+async function datumsVan(env, relatie) {
+  const { results } = await env.DB.prepare("SELECT datum FROM diensten WHERE seizoen = ? AND relatie = ? ORDER BY datum")
+    .bind(SEIZOEN, relatie).all();
   return results.map((r) => r.datum);
 }
 
@@ -190,10 +206,14 @@ async function bezetteDatums(env) {
   return new Set(results.map((r) => r.datum));
 }
 
+async function inschrijvingVan(env, relatie) {
+  return env.DB.prepare("SELECT relatie, naam, pakket FROM inschrijvingen WHERE seizoen = ? AND relatie = ?")
+    .bind(SEIZOEN, relatie).first();
+}
+
 async function mijnStand(env, gebruiker, nu) {
-  const inschrijving = await env.DB.prepare("SELECT pakket FROM inschrijvingen WHERE seizoen = ? AND email = ?")
-    .bind(SEIZOEN, gebruiker.email).first();
-  const datums = inschrijving ? await datumsVan(env, gebruiker.email) : [];
+  const inschrijving = gebruiker.relatie ? await inschrijvingVan(env, gebruiker.relatie) : null;
+  const datums = inschrijving ? await datumsVan(env, gebruiker.relatie) : [];
   return {
     ...gebruiker,
     inschrijving: inschrijving ? { pakket: inschrijving.pakket, diensten: datums.map((d) => dienstOp.get(d)) } : null,
@@ -201,74 +221,89 @@ async function mijnStand(env, gebruiker, nu) {
   };
 }
 
-async function vrijeDiensten(env, nu) {
-  const bezet = await bezetteDatums(env);
-  return dienstDagen(config).filter((d) => d.datum > nu && !bezet.has(d.datum));
+/** Het hele rooster met namen: leden mogen zien wie wanneer dienst heeft. */
+async function rooster(env, gebruiker) {
+  const { results } = await env.DB.prepare(
+    `SELECT d.datum, d.relatie, i.naam FROM diensten d
+     LEFT JOIN inschrijvingen i ON i.seizoen = d.seizoen AND i.relatie = d.relatie
+     WHERE d.seizoen = ?`).bind(SEIZOEN).all();
+  const geboekt = new Map(results.map((r) => [r.datum, r]));
+  return dienstDagen(config).map((d) => {
+    const g = geboekt.get(d.datum);
+    return { ...d, naam: g ? g.naam : null, eigen: !!g && g.relatie === gebruiker.relatie };
+  });
 }
 
-async function boek(env, lid, pakket, datums, nu) {
+async function boek(env, rel, pakket, datums, nu, door) {
   const controle = controleerKeuze(pakket, datums, config, { bezet: await bezetteDatums(env), vandaag: nu });
   if (!controle.ok) throw new Fout(400, controle.fouten.join(" "));
 
   // De batch is één transactie: de primaire sleutels voorkomen dat twee leden
-  // tegelijk dezelfde dag krijgen, of dat een lid twee pakketten boekt.
+  // tegelijk dezelfde dag krijgen, of dat een relatie twee pakketten boekt.
   try {
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO inschrijvingen (seizoen, email, naam, pakket, aangemaakt) VALUES (?, ?, ?, ?, ?)")
-        .bind(SEIZOEN, lid.email, lid.naam, pakket, new Date().toISOString()),
-      ...datums.map((d) => env.DB.prepare("INSERT INTO diensten (datum, seizoen, email) VALUES (?, ?, ?)").bind(d, SEIZOEN, lid.email)),
+      env.DB.prepare("INSERT INTO inschrijvingen (seizoen, relatie, naam, pakket, door, aangemaakt) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(SEIZOEN, rel.relatie, rel.naam, pakket, door, new Date().toISOString()),
+      ...datums.map((d) => env.DB.prepare("INSERT INTO diensten (datum, seizoen, relatie) VALUES (?, ?, ?)").bind(d, SEIZOEN, rel.relatie)),
     ]);
   } catch (e) {
-    const al = await env.DB.prepare("SELECT 1 FROM inschrijvingen WHERE seizoen = ? AND email = ?").bind(SEIZOEN, lid.email).first();
-    if (al) throw new Fout(409, "Je hebt dit seizoen al een pakket gekozen.");
+    if (await inschrijvingVan(env, rel.relatie)) throw new Fout(409, "Er is dit seizoen al een pakket gekozen voor dit lid.");
     throw new Fout(409, "Een of meer data zijn net door iemand anders gekozen. Kies opnieuw.");
   }
-  const mailFout = await bevestig(env, lid.email, lid.naam, `Je bent ingeschreven met pakket ${pakket}: ${zoekPakket(pakket, config).naam}.`);
-  return { ok: true, mailFout };
+  const mail = await bevestig(env, rel.relatie, `Er is ingeschreven met pakket ${pakket}: ${zoekPakket(pakket, config).naam}.`);
+  return { ok: true, mail };
 }
 
-/** Stuur het lid zijn actuele diensten. Geeft true terug als de mail mislukte. */
-async function bevestig(env, email, naam, inleiding) {
-  const diensten = (await datumsVan(env, email)).map((d) => dienstOp.get(d));
+/**
+ * Stuur alle adressen van de relatie de actuele diensten.
+ * Geeft "verstuurd", "mislukt" of "geen adres" terug.
+ */
+async function bevestig(env, relatie, inleiding) {
+  const { results } = await env.DB.prepare("SELECT email FROM leden WHERE relatie = ?").bind(relatie).all();
+  if (!results.length) return "geen adres";
+  const naam = (await inschrijvingVan(env, relatie))?.naam ?? (await zoekRelatie(env, relatie))?.naam ?? "";
+  const diensten = (await datumsVan(env, relatie)).map((d) => dienstOp.get(d));
   const tekst = diensten.length
-    ? `Hallo ${naam},\n\n${inleiding}\n\nJe diensten in ${SEIZOEN}:\n${dienstenTekst(diensten)}\n\nIn de bijlage staan ze als agendabestand. Wijzigen of annuleren kan tot ${config.wijzigenTotDagenVooraf} dagen voor je eerste dienst via het dienstenrooster; daarna via ${config.contact}.\n\nHavencommissie ZV de Lek`
-    : `Hallo ${naam},\n\n${inleiding}\n\nJe hebt nu geen diensten in ${SEIZOEN}. Vergeet niet opnieuw een pakket te kiezen.\n\nHavencommissie ZV de Lek`;
+    ? `Hallo ${naam},\n\n${inleiding}\n\nJe diensten in ${SEIZOEN}:\n${dienstenTekst(diensten)}\n\nIn de bijlage staan ze als agendabestand. Wijzigen of annuleren kan tot ${config.wijzigenTotDagenVooraf} dagen voor je eerste dienst via het dienstenrooster; daarna via ${config.contact}.\n\nZV de Lek`
+    : `Hallo ${naam},\n\n${inleiding}\n\nJe hebt nu geen diensten in ${SEIZOEN}. Vergeet niet opnieuw een pakket te kiezen.\n\nZV de Lek`;
   try {
     await stuurMail(env, {
-      aan: email,
+      aan: results.map((r) => r.email),
       onderwerp: `Je havendiensten ${SEIZOEN} - ZV de Lek`,
       tekst,
       bijlage: diensten.length ? { naam: "havendiensten.ics", type: "text/calendar", inhoud: maakIcs(diensten, config) } : null,
     });
-    return false;
+    return "verstuurd";
   } catch (e) {
     console.error(e);
-    return true;
+    return "mislukt";
   }
 }
 
-async function annuleer(env, email, inleiding) {
-  const naam = (await env.DB.prepare("SELECT naam FROM inschrijvingen WHERE seizoen = ? AND email = ?").bind(SEIZOEN, email).first("naam")) ?? email;
+async function annuleer(env, relatie, inleiding) {
   await env.DB.batch([
-    env.DB.prepare("DELETE FROM diensten WHERE seizoen = ? AND email = ?").bind(SEIZOEN, email),
-    env.DB.prepare("DELETE FROM inschrijvingen WHERE seizoen = ? AND email = ?").bind(SEIZOEN, email),
+    env.DB.prepare("DELETE FROM diensten WHERE seizoen = ? AND relatie = ?").bind(SEIZOEN, relatie),
+    env.DB.prepare("DELETE FROM inschrijvingen WHERE seizoen = ? AND relatie = ?").bind(SEIZOEN, relatie),
   ]);
-  await bevestig(env, email, naam, inleiding);
+  return bevestig(env, relatie, inleiding);
 }
 
-// ---------- havencommissie ----------
+// ---------- beheer ----------
 
 async function overzicht(env) {
   const { results } = await env.DB.prepare(
-    `SELECT d.datum, d.email, i.naam, i.pakket FROM diensten d
-     LEFT JOIN inschrijvingen i ON i.seizoen = d.seizoen AND i.email = d.email
+    `SELECT d.datum, d.relatie, i.naam, i.pakket, i.door,
+       (SELECT group_concat(email, ', ') FROM leden l WHERE l.relatie = d.relatie) AS emails
+     FROM diensten d
+     LEFT JOIN inschrijvingen i ON i.seizoen = d.seizoen AND i.relatie = d.relatie
      WHERE d.seizoen = ?`).bind(SEIZOEN).all();
   const geboekt = new Map(results.map((r) => [r.datum, r]));
   const diensten = dienstDagen(config).map((d) => ({ ...d, ...(geboekt.get(d.datum) ?? {}) }));
   const { results: zonder } = await env.DB.prepare(
-    `SELECT l.email, l.naam FROM leden l
-     WHERE NOT EXISTS (SELECT 1 FROM inschrijvingen i WHERE i.seizoen = ? AND i.email = l.email)
-     ORDER BY l.naam`).bind(SEIZOEN).all();
+    `SELECT r.relatie, r.naam, (SELECT COUNT(*) FROM leden l WHERE l.relatie = r.relatie) AS adressen
+     FROM relaties r
+     WHERE NOT EXISTS (SELECT 1 FROM inschrijvingen i WHERE i.seizoen = ? AND i.relatie = r.relatie)
+     ORDER BY r.naam`).bind(SEIZOEN).all();
   return { seizoen: SEIZOEN, diensten, nietIngeschreven: zonder };
 }
 
@@ -277,15 +312,15 @@ function csvVeld(v) {
   return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-async function beheer(request, env, actie, methode, nu) {
+async function beheer(request, env, actie, methode, nu, gebruiker) {
   if (actie === "overzicht" && methode === "GET") return json(await overzicht(env));
 
   if (actie === "export.csv" && methode === "GET") {
     const { diensten } = await overzicht(env);
-    const rijen = [["Datum", "Dag", "Soort", "Van", "Tot", "Feestdag", "Naam", "E-mail", "Pakket"]];
+    const rijen = [["Datum", "Dag", "Soort", "Van", "Tot", "Feestdag", "Naam", "Relatie", "E-mail", "Pakket"]];
     for (const d of diensten) {
       rijen.push([d.datum, kortDatum(d.datum).split(" ")[0], d.soort === "weekend" ? "weekend/feestdag" : "doordeweeks",
-        d.van, d.tot, d.feestdag ?? "", d.naam ?? "", d.email ?? "", d.pakket ?? ""]);
+        d.van, d.tot, d.feestdag ?? "", d.naam ?? "", d.relatie ?? "", d.emails ?? "", d.pakket ?? ""]);
     }
     // Puntkomma en BOM: dan opent Nederlandse Excel het direct goed.
     const csv = "﻿" + rijen.map((r) => r.map(csvVeld).join(";")).join("\r\n") + "\r\n";
@@ -301,53 +336,48 @@ async function beheer(request, env, actie, methode, nu) {
   const body = await request.json().catch(() => ({}));
 
   if (actie === "boek") {
-    // Inschrijven namens een lid (bijvoorbeeld iemand zonder computer).
-    const lid = await zoekLid(env, normaal(body.email));
-    if (!lid) throw new Fout(400, "Dat adres staat niet in de ledenlijst.");
-    return json(await boek(env, lid, body.pakket, body.datums, nu));
+    // Inschrijven namens een lid, ook als dat lid geen mailadres heeft.
+    const rel = await zoekRelatie(env, String(body.relatie ?? ""));
+    if (!rel) throw new Fout(400, "Dat lid staat niet in de ledenlijst.");
+    return json(await boek(env, rel, body.pakket, body.datums, nu, gebruiker.email));
   }
 
   if (actie === "annuleer") {
-    const email = normaal(body.email);
-    const al = await env.DB.prepare("SELECT 1 FROM inschrijvingen WHERE seizoen = ? AND email = ?").bind(SEIZOEN, email).first();
-    if (!al) throw new Fout(404, "Dit lid heeft geen inschrijving.");
-    await annuleer(env, email, "De havencommissie heeft je inschrijving geannuleerd.");
-    return json({ ok: true });
+    const relatie = String(body.relatie ?? "");
+    if (!(await inschrijvingVan(env, relatie))) throw new Fout(404, "Dit lid heeft geen inschrijving.");
+    return json({ ok: true, mail: await annuleer(env, relatie, "De inschrijving is geannuleerd door de vereniging.") });
   }
 
   if (actie === "verplaats") {
     const { van, naar } = body;
-    const rij = await env.DB.prepare("SELECT email FROM diensten WHERE datum = ?").bind(van).first();
+    const rij = await env.DB.prepare("SELECT relatie FROM diensten WHERE datum = ?").bind(van).first();
     if (!rij) throw new Fout(400, `${van} is niet geboekt.`);
     if (!dienstOp.has(naar)) throw new Fout(400, `${naar} is geen dienst in dit seizoen.`);
     if (!zelfdeSoort(van, naar, config)) throw new Fout(400, "Verplaatsen kan alleen naar dezelfde soort dienst (weekend/feestdag of doordeweeks), anders klopt het pakket niet meer.");
     try {
       await env.DB.prepare("UPDATE diensten SET datum = ? WHERE datum = ?").bind(naar, van).run();
     } catch {
-      throw new Fout(409, `${kortDatum(naar)} is al bezet. Gebruik wisselen.`);
+      throw new Fout(409, `${kortDatum(naar)} is al bezet. Gebruik ruilen.`);
     }
-    const naam = await env.DB.prepare("SELECT naam FROM inschrijvingen WHERE seizoen = ? AND email = ?").bind(SEIZOEN, rij.email).first("naam");
-    const mailFout = await bevestig(env, rij.email, naam ?? rij.email, `De havencommissie heeft je dienst van ${kortDatum(van)} verplaatst naar ${kortDatum(naar)}.`);
-    return json({ ok: true, mailFout });
+    return json({ ok: true, mail: await bevestig(env, rij.relatie, `Je dienst van ${kortDatum(van)} is verplaatst naar ${kortDatum(naar)}.`) });
   }
 
   if (actie === "wissel") {
     const { a, b } = body;
-    const ra = await env.DB.prepare("SELECT email FROM diensten WHERE datum = ?").bind(a).first();
-    const rb = await env.DB.prepare("SELECT email FROM diensten WHERE datum = ?").bind(b).first();
+    const ra = await env.DB.prepare("SELECT relatie FROM diensten WHERE datum = ?").bind(a).first();
+    const rb = await env.DB.prepare("SELECT relatie FROM diensten WHERE datum = ?").bind(b).first();
     if (!ra || !rb) throw new Fout(400, "Beide data moeten geboekt zijn. Voor een vrije datum gebruik je verplaatsen.");
-    if (ra.email === rb.email) throw new Fout(400, "Beide diensten zijn van hetzelfde lid.");
-    if (!zelfdeSoort(a, b, config)) throw new Fout(400, "Wisselen kan alleen tussen diensten van dezelfde soort.");
+    if (ra.relatie === rb.relatie) throw new Fout(400, "Beide diensten zijn van hetzelfde lid.");
+    if (!zelfdeSoort(a, b, config)) throw new Fout(400, "Ruilen kan alleen tussen diensten van dezelfde soort.");
     await env.DB.batch([
-      env.DB.prepare("UPDATE diensten SET email = ? WHERE datum = ?").bind(rb.email, a),
-      env.DB.prepare("UPDATE diensten SET email = ? WHERE datum = ?").bind(ra.email, b),
+      env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ?").bind(rb.relatie, a),
+      env.DB.prepare("UPDATE diensten SET relatie = ? WHERE datum = ?").bind(ra.relatie, b),
     ]);
-    let mailFout = false;
-    for (const [email, oud, nieuw] of [[ra.email, a, b], [rb.email, b, a]]) {
-      const naam = await env.DB.prepare("SELECT naam FROM inschrijvingen WHERE seizoen = ? AND email = ?").bind(SEIZOEN, email).first("naam");
-      if (await bevestig(env, email, naam ?? email, `De havencommissie heeft je dienst van ${kortDatum(oud)} geruild voor ${kortDatum(nieuw)}.`)) mailFout = true;
-    }
-    return json({ ok: true, mailFout });
+    const mails = [
+      await bevestig(env, ra.relatie, `Je dienst van ${kortDatum(a)} is geruild voor ${kortDatum(b)}.`),
+      await bevestig(env, rb.relatie, `Je dienst van ${kortDatum(b)} is geruild voor ${kortDatum(a)}.`),
+    ];
+    return json({ ok: true, mail: mails.find((m) => m !== "verstuurd") ?? "verstuurd" });
   }
 
   throw new Fout(404, "Onbekende route.");
