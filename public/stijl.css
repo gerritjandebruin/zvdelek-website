@@ -1,0 +1,40 @@
+:root {
+  --blauw: #0b4f7c; --blauw-licht: #e6f0f7; --groen: #1e7a3c; --rood: #b3261e;
+  --tekst: #1d232a; --grijs: #5b6670; --rand: #d3dbe2; --achter: #f6f8fa; --wit: #fff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--tekst); background: var(--achter); }
+header { background: var(--blauw); color: var(--wit); padding: 14px 16px; }
+header h1 { margin: 0; font-size: 1.25rem; }
+header .wie { font-size: .9rem; opacity: .85; }
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+section { background: var(--wit); border: 1px solid var(--rand); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 1.1rem; }
+p { margin: 0 0 10px; }
+.klein { font-size: .9rem; color: var(--grijs); }
+input[type=email], input[type=text], select { font: inherit; padding: 10px 12px; border: 1px solid var(--rand); border-radius: 8px; width: 100%; max-width: 420px; }
+button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 0; background: var(--blauw); color: var(--wit); cursor: pointer; }
+button:disabled { background: #9aa7b1; cursor: not-allowed; }
+button.licht { background: var(--blauw-licht); color: var(--blauw); }
+button.gevaar { background: var(--rood); }
+.rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pakket { display: block; border: 2px solid var(--rand); border-radius: 10px; padding: 10px 12px; margin: 6px 0; cursor: pointer; }
+.pakket:has(input:checked) { border-color: var(--blauw); background: var(--blauw-licht); }
+.teller { position: sticky; top: 0; z-index: 1; background: var(--wit); padding: 10px 0; border-bottom: 1px solid var(--rand); margin-bottom: 8px; }
+.teller b.klaar { color: var(--groen); }
+.maand h3 { margin: 14px 0 6px; font-size: 1rem; text-transform: capitalize; }
+.dagen { display: flex; flex-wrap: wrap; gap: 6px; }
+.dag { border: 1px solid var(--rand); background: var(--wit); color: var(--tekst); padding: 6px 10px; border-radius: 8px; font-size: .95rem; }
+.dag.weekend { border-color: #7fb0d4; background: #eef5fa; font-weight: 600; }
+.dag.gekozen { background: var(--blauw); color: var(--wit); border-color: var(--blauw); }
+.dag:disabled { opacity: .35; background: var(--wit); color: var(--tekst); }
+.label { display: inline-block; font-size: .75rem; padding: 1px 6px; border-radius: 4px; background: var(--blauw-licht); color: var(--blauw); }
+.melding { padding: 10px 12px; border-radius: 8px; margin: 10px 0; }
+.melding.ok { background: #e5f4ea; color: var(--groen); }
+.melding.fout { background: #fbe9e7; color: var(--rood); }
+ul.diensten { padding-left: 20px; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rand); }
+tr.vrij td { color: var(--grijs); }
+.tabel { overflow-x: auto; }
+[hidden] { display: none !important; }

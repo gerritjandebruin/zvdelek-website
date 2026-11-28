@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diensten havencommissie</title>
+  <link rel="stylesheet" href="stijl.css">
+</head>
+<body>
+  <header>
+    <h1>Diensten havencommissie</h1>
+    <div class="wie"><a href="/" style="color:inherit">Terug naar inschrijven</a></div>
+  </header>
+  <main>
+    <div id="melding"></div>
+
+    <section>
+      <h2>Stand</h2>
+      <p id="stand"></p>
+      <p><a href="/api/beheer/export.csv">Download als CSV (Excel)</a></p>
+    </section>
+
+    <section>
+      <h2>Dienst verplaatsen of ruilen</h2>
+      <p class="klein">Verplaatsen naar een vrije datum, of twee geboekte diensten van lid laten wisselen. Alleen binnen dezelfde soort (weekend/feestdag of doordeweeks). De leden krijgen een mail met hun nieuwe data.</p>
+      <form id="verplaatsForm" class="rij">
+        <label>Van <input type="text" id="vVan" placeholder="2027-05-01" required></label>
+        <label>Naar <input type="text" id="vNaar" placeholder="2027-05-08" required></label>
+        <button type="submit">Verplaatsen of ruilen</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Inschrijving annuleren</h2>
+      <form id="annuleerForm" class="rij">
+        <select id="aLid" required></select>
+        <button type="submit" class="gevaar">Annuleren</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Inschrijven namens een lid</h2>
+      <p class="klein">Voor leden zonder mail of computer. Data als <code>2027-05-01, 2027-05-08, 2027-06-02</code>.</p>
+      <form id="boekForm">
+        <p><select id="bLid" required></select></p>
+        <p><select id="bPakket" required></select></p>
+        <p><input type="text" id="bDatums" placeholder="2027-05-01, 2027-05-08, 2027-06-02" required></p>
+        <button type="submit">Inschrijven</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Rooster</h2>
+      <div class="tabel"><table>
+        <thead><tr><th>Datum</th><th>Soort</th><th>Tijd</th><th>Lid</th><th>Pakket</th></tr></thead>
+        <tbody id="rooster"></tbody>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>Nog niet ingeschreven</h2>
+      <ul id="zonder"></ul>
+    </section>
+  </main>
+  <script type="module" src="beheer.js"></script>
+</body>
+</html>

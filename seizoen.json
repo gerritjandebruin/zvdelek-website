@@ -1,0 +1,26 @@
+{
+  "jaar": 2027,
+  "seizoen": { "van": "2027-04-17", "tot": "2027-09-27" },
+  "inschrijvingOpen": "2027-02-01",
+  "feestdagen": {
+    "2027-04-27": "Koningsdag",
+    "2027-05-05": "Bevrijdingsdag",
+    "2027-05-06": "Hemelvaartsdag",
+    "2027-05-16": "Eerste Pinksterdag",
+    "2027-05-17": "Tweede Pinksterdag"
+  },
+  "geenDienst": {},
+  "tijden": {
+    "weekend": { "van": "16:00", "tot": "21:00" },
+    "doordeweeks": { "van": "19:00", "tot": "21:00" }
+  },
+  "pakketten": [
+    { "id": "a", "naam": "2 weekend- of feestdagen + 1 doordeweekse avond", "weekend": 2, "doordeweeks": 1 },
+    { "id": "b", "naam": "1 weekend- of feestdag + 4 doordeweekse avonden", "weekend": 1, "doordeweeks": 4 },
+    { "id": "c", "naam": "6 doordeweekse avonden", "weekend": 0, "doordeweeks": 6 }
+  ],
+  "wijzigenTotDagenVooraf": 14,
+  "beheerders": ["penningmeester@zvdelek.nl"],
+  "contact": "penningmeester@zvdelek.nl",
+  "locatie": "Clubhuis ZV de Lek, Lekboulevard 31, Nieuwegein"
+}
