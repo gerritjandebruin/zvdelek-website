@@ -57,7 +57,7 @@
       "url": "/docs/tarieven-2026.pdf"
     }
   ],
-  "dienstinschrijving": "",
+  "dienstinschrijving": "https://zvdelek-diensten-demo.zvdelek-diensten.workers.dev",
   "dronefilm": "OBZ6hbUaTAg",
   "verenigingsdocumenten": [
     { "titel": "Statuten (1987)", "url": "/docs/statuten.pdf" },
