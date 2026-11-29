@@ -158,7 +158,33 @@ function tekenRooster() {
       wie.append(d.relatie ? mailLink(d.emails, d.naam) : "vrij");
       cel.append(wie);
     });
+  tekenVrijeData();
 }
+
+const SOORTEN = [["weekend", "Weekend en feestdagen, 16:00–21:00"], ["doordeweeks", "Doordeweeks, 19:00–21:00"]];
+
+/** Alle vrije data vanaf morgen als lijst, per soort; handig om in een mail te plakken. */
+function tekenVrijeData() {
+  const vrij = overzicht.diensten.filter((d) => !d.relatie && d.datum > config.vandaag);
+  $("vrijeData").hidden = vrij.length === 0;
+  $("vrijeData").querySelector("summary").textContent = `Alle vrije data (${vrij.length})`;
+  $("vrijeLijst").replaceChildren(...SOORTEN.flatMap(([soort, kop]) => {
+    const data = vrij.filter((d) => d.soort === soort);
+    if (!data.length) return [];
+    const p = document.createElement("p");
+    p.append(Object.assign(document.createElement("b"), { textContent: `${kop} (${data.length})` }), document.createElement("br"),
+      data.map((d) => kortDatum(d.datum) + (d.feestdag ? ` (${d.feestdag})` : "")).join(", "));
+    return [p];
+  }));
+}
+
+$("kopieerVrij").addEventListener("click", async () => {
+  const tekst = [...$("vrijeLijst").querySelectorAll("p")].map((p) => p.innerText).join("\n\n");
+  try {
+    await navigator.clipboard.writeText(tekst);
+    melding("De lijst met vrije data staat op het klembord.");
+  } catch { melding("Kopiëren lukte niet; selecteer de lijst en kopieer hem zelf.", "fout"); }
+});
 
 // ---------- inschrijven namens een lid ----------
 

@@ -86,6 +86,10 @@ table.diensten .ruil select { width: 220px; }
 #gegevens summary h2 { display: inline; margin: 0; }
 #gegevens h3 { margin: 16px 0 4px; font-size: 1rem; }
 #partnerKnop { margin-top: 4px; }
+.veldrij input, .veldrij select, .veldrij .acties > button:not(.icoon) { height: 44px; }
+#vrijeData { margin-top: 8px; }
+#vrijeData summary { cursor: pointer; font-weight: 600; }
+#vrijeLijst p { margin: 8px 0; }
 .veldrij { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 8px; }
 .veld { display: flex; flex-direction: column; gap: 2px; flex: 1 1 170px; font-size: .85rem; color: var(--grijs); }
 .veld.smal { flex: 0 1 105px; }
