@@ -2,6 +2,8 @@
 
 Met deze tool schrijven leden zich in voor de haven- en kantinediensten. Hij vervangt de WordPress-plugin Appointment Hour Booking op zvdelek.nl/leden.
 
+De tool staat in de map `diensten/` van de websiterepository, maar draait los van de website: bij Cloudflare (Worker + D1), niet op GitHub Pages. Alle commando's hieronder voer je uit in `diensten/`. De website linkt ernaar via `dienstinschrijving` in `src/_data/site.json`.
+
 ## Hoe het werkt
 
 - Het pakket hoort bij een **relatie**: een lid of aspirant uit de administratie (één boot). Iedereen met een mailadres bij die relatie kan inloggen, dus ook een partner, en schrijft dan in namens het lid.
@@ -57,7 +59,7 @@ Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 
 3. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid, Aspirant of Begunstiger die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben, het adres van het hoofdcontact, de telefoonnummers, het type lidmaatschap en de schepen uit het tabblad Schepen. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
 
    ```powershell
-   python scripts\leden-uit-administratie.py "C:\Users\gerri\Zeilvereniging de Lek\Zeilvereniging de Lek-Bestuur - Documents\administratie.xlsx" leden.csv
+   python scripts\leden-uit-administratie.py "<map van het bestuur>\administratie.xlsx" leden.csv
    ```
 
    Zonder de administratie kan het ook met de hand: een CSV-bestand met de kolommen `relatie;relatienaam;naam;email;telefoon;straat;huisnummer;postcode;plaats;type;schepen`, zoals `voorbeeld-leden.csv`. Alleen `naam` en `email` zijn verplicht. `leden.csv` staat in `.gitignore` omdat er persoonsgegevens in staan; gooi het na de import weg.

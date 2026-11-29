@@ -12,6 +12,7 @@ Statische opvolger van de WordPress-site www.zvdelek.nl, gebouwd met [Eleventy](
 | `src/css/style.css` | Eigen aanvullingen op Bootstrap (accentkleur `--accent` bovenaan) |
 | `src/img/` | Foto's. De foto bovenaan een pagina kies je met `hero:` in de kop van de pagina |
 | `src/docs/` | Pdf's |
+| `diensten/` | De inschrijftool voor haven- en kantinediensten. Draait bij Cloudflare, niet op Pages; zie [diensten/README.md](diensten/README.md) |
 
 De oude adressen `/over-ons/`, `/passanten/`, `/contact/` en `/leden/` bestaan gewoon; `/leden-login/` stuurt door naar `/leden/`.
 
