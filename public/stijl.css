@@ -84,6 +84,8 @@ table.diensten .ruil select { width: 220px; }
 .veld { display: flex; flex-direction: column; gap: 2px; flex: 1 1 170px; font-size: .85rem; color: var(--grijs); }
 .veld.smal { flex: 0 1 105px; }
 #contactLijst .acties, #partnerForm .acties { min-width: 190px; }
+#contactLijst .veld, #partnerForm .veld { flex-basis: 140px; }
+#contactLijst .veld.tel { flex: 0 1 140px; }
 .veld input { max-width: none; padding: 8px 10px; font-size: 1rem; color: var(--tekst); }
 .veld input[readonly] { background: var(--achter); border-color: var(--achter); }
 .veld input[readonly]:focus { outline: none; border-color: var(--rand); }

@@ -407,9 +407,6 @@ async function laadGegevens(openen = false) {
       + ". Klik op de link in de mail aan dat adres.",
   })));
 
-  $("telefoonLijst").replaceChildren(...g.contacten.map((c) =>
-    veldrij(veld(c.naam, c.telefoon || "geen nummer bekend", { type: "tel" })[0])));
-
   $("adresVelden").replaceChildren(adresRij(g.adres));
 
   const wie = `${g.relatienaam} (${g.relatie})`;
@@ -516,6 +513,8 @@ function bewerkKnoppen(inputs, bewaar, ...extra) {
 function contactRij(c) {
   const [lNaam, naam] = veld(c.ik ? "Naam (jij)" : "Naam", c.naam);
   const [lMail, mail] = veld("E-mail", c.email, { type: "email" });
+  // Telefoon blijft altijd readonly: die wijzigt het lid in Socie.
+  const [lTel] = veld("Telefoon", c.telefoon || "onbekend", { type: "tel", breed: "tel" });
   const weg = c.ik ? null : knop("Weghalen", "licht", async () => {
     if (!confirm(`${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`)) return;
     try {
@@ -538,7 +537,7 @@ function contactRij(c) {
     }
     melding(berichten.join(" ") || "Er is niets gewijzigd.");
   }, ...(weg ? [weg] : []));
-  return veldrij(lNaam, lMail, knoppen);
+  return veldrij(lNaam, lMail, lTel, knoppen);
 }
 
 function adresRij(adres) {
