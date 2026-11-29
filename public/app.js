@@ -141,6 +141,7 @@ function tekenRooster() {
 
 async function start() {
   config = await api("/api/config");
+  if (config.demo) toonDemoBalk();
   const zoek = new URLSearchParams(location.search);
   if (zoek.get("fout") === "link") melding("Deze link is verlopen of ongeldig. Vraag een nieuwe aan.", "fout");
   if (zoek.get("fout") === "adres") melding(`Dat mailadres is inmiddels al in gebruik. Neem contact op met ${config.contact}.`, "fout");
@@ -163,7 +164,10 @@ async function start() {
   try {
     ik = await api("/api/ik");
   } catch (e) {
-    if (e.status === 401) return toon("login");
+    if (e.status === 401) {
+      if (config.demo) await toonDemoLogin();
+      return toon("login");
+    }
     throw e;
   }
   $("wie").textContent = `Ingelogd als ${ik.naam}` + (ik.relatienaam && ik.relatienaam !== ik.naam ? ` (namens ${ik.relatienaam})` : "");
@@ -546,6 +550,7 @@ function contactRij(c) {
     const fout = naamFout(naam.value) ?? mailFout(mail.value);
     if (fout) throw new Error(fout);
     const berichten = [];
+    let demoLink;
     if (naam.value.trim() !== c.naam) {
       await api("/api/gegevens/naam", { method: "POST", body: { email: c.email, naam: naam.value } });
       berichten.push("De naam is gewijzigd.");
@@ -553,8 +558,10 @@ function contactRij(c) {
     if (mail.value.trim().toLowerCase() !== c.email) {
       const r = await api("/api/gegevens/mail", { method: "POST", body: { oud: c.email, nieuw: mail.value } });
       berichten.push(r.bericht + ` Tot die tijd blijft ${c.email} werken.`);
+      demoLink = r.demoLink;
     }
     melding(berichten.join(" ") || "Er is niets gewijzigd.");
+    if (demoLink) toonDemoLink(demoLink);
   }, ...(weg ? [weg] : []));
   return veldrij(lNaam, lMail, lTel, knoppen);
 }
@@ -594,10 +601,59 @@ $("partnerForm").addEventListener("submit", async (ev) => {
   try {
     const r = await api("/api/gegevens/mail", { method: "POST", body: { naam: $("partnerNaam").value, nieuw: $("partnerMail").value } });
     melding(r.bericht);
+    if (r.demoLink) toonDemoLink(r.demoLink);
     $("partnerAnnuleer").click();
     await laadGegevens();
   } catch (e) { melding(e.message, "fout"); }
 });
+
+// ---------- demo ----------
+
+function toonDemoBalk() {
+  const balk = Object.assign(document.createElement("div"), {
+    className: "demobalk",
+    textContent: "Demo met verzonnen leden. Er gaan geen mails uit; inloggen kan als elk demo-account.",
+  });
+  document.body.prepend(balk);
+}
+
+async function toonDemoLogin() {
+  const accounts = await api("/api/demo/accounts");
+  const select = $("demoAccount");
+  const groepen = [
+    ["Beheer", (a) => a.beheerder],
+    ["Leden, al ingeschreven", (a) => !a.beheerder && a.ingeschreven],
+    ["Leden, nog niet ingeschreven", (a) => !a.beheerder && !a.ingeschreven && a.type !== "Begunstiger"],
+    ["Begunstigers", (a) => !a.beheerder && !a.ingeschreven && a.type === "Begunstiger"],
+  ];
+  for (const [label, past] of groepen) {
+    const groep = Object.assign(document.createElement("optgroup"), { label });
+    for (const a of accounts.filter(past)) {
+      groep.append(Object.assign(document.createElement("option"), {
+        value: a.email,
+        textContent: a.beheerder || a.naam === a.relatienaam ? a.naam : `${a.naam} (partner van ${a.relatienaam})`,
+      }));
+    }
+    if (groep.children.length) select.append(groep);
+  }
+  $("login").querySelector("p").textContent = "Dit is een demo: kies een verzonnen lid of de beheerder en log direct in, zonder mail.";
+  toon("loginForm", false);
+  toon("demoLogin");
+}
+
+$("demoInloggen").addEventListener("click", async () => {
+  try {
+    await api("/api/demo/login", { method: "POST", body: { email: $("demoAccount").value } });
+    location.href = "/";
+  } catch (e) { melding(e.message, "fout"); }
+});
+
+/** In de demo gaat er geen bevestigingsmail uit; toon de link dan in de melding. */
+function toonDemoLink(href) {
+  const div = $("melding").querySelector(".melding");
+  if (!div) return;
+  div.append(" Demo: ", Object.assign(document.createElement("a"), { href, textContent: "open de bevestigingslink" }), ".");
+}
 
 $("uitloggen").addEventListener("click", async () => {
   await api("/api/uitloggen", { method: "POST" });

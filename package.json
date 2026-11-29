@@ -11,7 +11,13 @@
     "db:remote": "wrangler d1 migrations apply zvdelek-diensten --remote",
     "leden:lokaal": "node scripts/importeer-leden.js --local",
     "leden:remote": "node scripts/importeer-leden.js --remote",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "demo:dev": "wrangler dev --env demo --port 8788",
+    "demo:db:lokaal": "wrangler d1 migrations apply zvdelek-diensten-demo --env demo --local",
+    "demo:db:remote": "wrangler d1 migrations apply zvdelek-diensten-demo --env demo --remote",
+    "demo:vullen:lokaal": "node scripts/demo-vullen.js --local",
+    "demo:vullen:remote": "node scripts/demo-vullen.js --remote",
+    "demo:deploy": "wrangler deploy --env demo"
   },
   "devDependencies": {
     "vitest": "^5.1.2",

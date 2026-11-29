@@ -17,6 +17,11 @@ const LINK_MINUTEN = 60;
 const SESSIE_DAGEN = 30;
 const MAX_LINKS_PER_KWARTIER = 3;
 const BEVESTIG_UREN = 48;
+const DEMO_BEHEERDER = "beheerder@example.com";
+
+// Demomodus (env.DEMO = "1"): verzonnen leden, inloggen zonder mail en een extra
+// beheerdersadres. Wordt per verzoek gezet; elke omgeving heeft één vaste waarde.
+let DEMO = false;
 
 class Fout extends Error {
   constructor(status, bericht) { super(bericht); this.status = status; }
@@ -27,6 +32,7 @@ const json = (data, status = 200, headers = {}) =>
 
 export default {
   async fetch(request, env) {
+    DEMO = env.DEMO === "1";
     try {
       return await route(request, env);
     } catch (e) {
@@ -48,6 +54,8 @@ async function route(request, env) {
   if (pad === "/api/login" && methode === "GET") return logIn(env, url);
   if (pad === "/api/uitloggen" && methode === "POST") return logUit(request, env);
   if (pad === "/api/gegevens/bevestig" && methode === "GET") return bevestigAdres(env, url);
+  if (DEMO && pad === "/api/demo/accounts" && methode === "GET") return json(await demoAccounts(env));
+  if (DEMO && pad === "/api/demo/login" && methode === "POST") return demoLogin(request, env);
 
   const gebruiker = await haalGebruiker(request, env);
   if (!gebruiker) throw new Fout(401, "Je bent niet ingelogd.");
@@ -111,7 +119,7 @@ function vandaagVoor(env) {
 /** Alles wat regels.js in de browser nodig heeft; alleen `beheerders` blijft binnen. */
 function publiekeConfig(nu) {
   const { beheerders, ...rest } = config;
-  return { ...rest, vandaag: nu };
+  return { ...rest, vandaag: nu, demo: DEMO };
 }
 
 const dienstOp = new Map(dienstDagen(config).map((d) => [d.datum, d]));
@@ -129,7 +137,7 @@ function nieuwToken() {
 }
 
 const normaal = (email) => String(email ?? "").trim().toLowerCase();
-const isBeheerder = (email) => config.beheerders.map(normaal).includes(email);
+const isBeheerder = (email) => config.beheerders.map(normaal).includes(email) || (DEMO && email === DEMO_BEHEERDER);
 
 async function zoekLid(env, email) {
   return env.DB.prepare(
@@ -182,18 +190,36 @@ async function logIn(env, url) {
   return logInEnGa(env, rij.email, "/");
 }
 
-/** Maak een sessie voor dit adres en stuur door naar `naar`. */
-async function logInEnGa(env, email, naar) {
+/** Maak een sessie voor dit adres; geeft de Set-Cookie-waarde. */
+async function nieuweSessie(env, email) {
   const sessie = nieuwToken();
   await env.DB.prepare("INSERT INTO sessies (hash, email, verloopt) VALUES (?, ?, ?)")
     .bind(await sha256(sessie), email, Date.now() + SESSIE_DAGEN * 86400000).run();
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: naar,
-      "Set-Cookie": `sessie=${sessie}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSIE_DAGEN * 86400}`,
-    },
-  });
+  return `sessie=${sessie}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSIE_DAGEN * 86400}`;
+}
+
+/** Maak een sessie voor dit adres en stuur door naar `naar`. */
+async function logInEnGa(env, email, naar) {
+  return new Response(null, { status: 302, headers: { Location: naar, "Set-Cookie": await nieuweSessie(env, email) } });
+}
+
+// ---------- demo ----------
+
+/** De accounts waarmee je in de demo kunt inloggen. */
+async function demoAccounts(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT l.email, l.naam, r.naam AS relatienaam, r.type,
+       EXISTS (SELECT 1 FROM inschrijvingen i WHERE i.seizoen = ? AND i.relatie = l.relatie) AS ingeschreven
+     FROM leden l JOIN relaties r ON r.relatie = l.relatie ORDER BY l.naam`).bind(SEIZOEN).all();
+  return [{ email: DEMO_BEHEERDER, naam: "Beheerder (penningmeester)", beheerder: true }, ...results];
+}
+
+/** Inloggen zonder mail; alleen in de demo, en alleen als een bestaand demo-account. */
+async function demoLogin(request, env) {
+  const { email: ruw } = await request.json().catch(() => ({}));
+  const email = normaal(ruw);
+  if (!(await zoekLid(env, email)) && !isBeheerder(email)) throw new Fout(404, "Dat is geen demo-account.");
+  return json({ ok: true }, 200, { "Set-Cookie": await nieuweSessie(env, email) });
 }
 
 function sessieToken(request) {
@@ -561,7 +587,12 @@ async function vraagMailWijziging(env, gebruiker, body, origin) {
     onderwerp: "Bevestig je mailadres - dienstenrooster ZV de Lek",
     tekst: `Hallo ${naam},\n\n${gebruiker.naam} heeft dit adres opgegeven voor het dienstenrooster van ZV de Lek (lid ${gebruiker.relatienaam}). Klik op de link om het te bevestigen; daarna kun je met dit adres inloggen. De link werkt ${BEVESTIG_UREN} uur.\n\n${origin}/api/gegevens/bevestig?token=${token}\n\nKlopt dit niet? Dan kun je deze mail negeren.\n\nZV de Lek`,
   });
-  return { ok: true, bericht: `We hebben een bevestigingslink gestuurd naar ${nieuw}. Het adres wordt actief zodra die link is aangeklikt.` };
+  return {
+    ok: true,
+    bericht: `We hebben een bevestigingslink gestuurd naar ${nieuw}. Het adres wordt actief zodra die link is aangeklikt.`,
+    // In de demo gaat er geen mail uit; dan krijgt de pagina de link zelf.
+    ...(DEMO ? { demoLink: `${origin}/api/gegevens/bevestig?token=${token}` } : {}),
+  };
 }
 
 async function bevestigAdres(env, url) {

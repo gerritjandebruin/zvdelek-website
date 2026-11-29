@@ -22,5 +22,34 @@
     "GRAPH_TENANT_ID": "",
     "GRAPH_CLIENT_ID": "",
     "MAIL_AFZENDER": "diensten@zvdelek.nl"
+  },
+  "env": {
+    // Demo met verzonnen leden, los van de echte database. Inloggen gaat zonder
+    // mail en er worden geen mails verstuurd. Zie README, "Demo".
+    "demo": {
+      "name": "zvdelek-diensten-demo",
+      "assets": {
+        "directory": "./public",
+        "run_worker_first": ["/api/*"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "zvdelek-diensten-demo",
+          // Vul in na `npx wrangler d1 create zvdelek-diensten-demo`. Moet lokaal
+          // afwijken van de hoofd-database, anders delen ze dezelfde lokale opslag.
+          "database_id": "00000000-0000-0000-0000-00000000de00",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "vars": {
+        "DEMO": "1",
+        // Vaste datum waarop de inschrijving open is en het seizoen nog moet beginnen.
+        "TEST_VANDAAG": "2027-02-15",
+        "GRAPH_TENANT_ID": "",
+        "GRAPH_CLIENT_ID": "",
+        "MAIL_AFZENDER": "diensten@zvdelek.nl"
+      }
+    }
   }
 }

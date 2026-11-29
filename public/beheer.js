@@ -69,6 +69,12 @@ async function laadWijzigingen() {
 
 async function laad() {
   const config = await api("/api/config");
+  if (config.demo && !document.querySelector(".demobalk")) {
+    document.body.prepend(Object.assign(document.createElement("div"), {
+      className: "demobalk",
+      textContent: "Demo met verzonnen leden. Er gaan geen mails uit.",
+    }));
+  }
   overzicht = await api("/api/beheer/overzicht");
   const geboekt = overzicht.diensten.filter((d) => d.relatie);
   $("stand").textContent = `${geboekt.length} van ${overzicht.diensten.length} diensten geboekt in ${overzicht.seizoen}; ${overzicht.nietIngeschreven.length} leden nog niet ingeschreven.`;

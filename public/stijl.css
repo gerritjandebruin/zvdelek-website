@@ -4,6 +4,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--tekst); background: var(--achter); }
+.demobalk { background: #fbe3c4; color: #8a4b00; padding: 8px 16px; font-size: .9rem; text-align: center; }
 header { background: var(--blauw); color: var(--wit); padding: 14px 16px; }
 header h1 { margin: 0; font-size: 1.25rem; }
 header .wie { font-size: .9rem; opacity: .85; }

@@ -103,6 +103,47 @@ Open daarna http://localhost:8787. Zonder Graph-secret worden mails niet verstuu
 
 Bij de eerste `npm install` vraagt npm om de install-scripts van `esbuild` en `workerd` goed te keuren. Die staan al in `allowScripts` in `package.json`.
 
+## Demo
+
+Een losse demo met verzonnen leden, om de tool te laten zien voordat er besloten is. Hij heeft een eigen Worker (`zvdelek-diensten-demo`) en een eigen database, en raakt de echte niet.
+
+- **Inloggen:** bovenaan staat een balk "Demo met verzonnen leden". Je kiest een demo-account uit een lijst (leden, partners, begunstigers en een beheerder) en bent direct ingelogd, zonder mail.
+- **Mail:** er gaan geen mails uit. Waar een lid een bevestigingslink zou krijgen (nieuw mailadres), staat die link in de melding op de pagina.
+- **Datum:** "vandaag" staat vast op `TEST_VANDAAG` in `wrangler.jsonc`, zodat de inschrijving open is.
+- **Inhoud:** `scripts/demo-vullen.js` zet er 28 verzonnen relaties in, met een deels gevuld rooster, een open ruilverzoek aan Anna Jansen en een open gegevenswijziging. Alle adressen zijn `@example.com`. Draai het opnieuw om de demo terug te zetten.
+
+Lokaal:
+
+```powershell
+npm run demo:db:lokaal
+```
+
+```powershell
+npm run demo:vullen:lokaal
+```
+
+```powershell
+npm run demo:dev
+```
+
+Open daarna http://localhost:8788.
+
+Online, eenmalig: log in met `npx wrangler login`, maak de database met `npx wrangler d1 create zvdelek-diensten-demo` en zet de `database_id` bij `env.demo` in `wrangler.jsonc`. Daarna, en bij elke nieuwe versie:
+
+```powershell
+npm run demo:db:remote
+```
+
+```powershell
+npm run demo:vullen:remote
+```
+
+```powershell
+npm run demo:deploy
+```
+
+De demo staat dan op `zvdelek-diensten-demo.<account>.workers.dev`.
+
 ## Eerste keer publiceren
 
 Dit doe je één keer, met het Cloudflare-account van de vereniging.
