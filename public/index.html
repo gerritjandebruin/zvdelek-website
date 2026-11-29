@@ -47,10 +47,10 @@
       <div id="pakketten"></div>
       <div id="kalenderBlok" hidden>
         <h2 style="margin-top:16px">2. Kies je data</h2>
-        <p class="klein">Alleen vrije data staan erin. Vetgedrukt met blauwe rand = weekend of feestdag.</p>
-        <div class="teller rij">
-          <span id="teller"></span>
-          <button id="bevestig" disabled>Inschrijven</button>
+        <p class="klein">Tik op een vrije dag om hem te kiezen; nog een keer tikken haalt hem weg. Blauw getinte dagen zijn weekend- of feestdagen.</p>
+        <div class="teller">
+          <div class="rij"><span id="teller"></span><button id="bevestig" disabled>Inschrijven</button></div>
+          <div class="rij keuzes" id="gekozenLijst"></div>
         </div>
         <div id="kalender"></div>
       </div>
@@ -61,10 +61,8 @@
     <section id="roosterBlok" hidden>
       <h2>Rooster</h2>
       <p class="klein">Wie wanneer dienst heeft. Ruilen met een ander lid doe je bij Jouw diensten; het andere lid krijgt een mail en accepteert online.</p>
-      <div class="tabel"><table>
-        <thead><tr><th>Datum</th><th>Tijd</th><th>Dienst</th></tr></thead>
-        <tbody id="rooster"></tbody>
-      </table></div>
+      <div id="rooster"></div>
+      <p class="legenda klein"><span class="cel weekend"></span> weekend of feestdag, 16:00–21:00 <span class="cel"></span> doordeweeks, 19:00–21:00 <span class="cel eigen"></span> jouw dienst</p>
     </section>
 
     <p class="rij" id="voet" hidden>

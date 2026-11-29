@@ -32,6 +32,89 @@ let config;
 let gekozen = new Set();
 let vrij = [];
 let rooster = [];
+let roosterMaand, kiesMaand;
+
+const WEEKDAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+const maandVan = (datum) => datum.slice(0, 7);
+const maandNaam = (maand) => `${MAANDNAMEN[Number(maand.slice(5)) - 1]} ${maand.slice(0, 4)}`;
+const seizoensMaanden = () => [...new Set(rooster.map((d) => maandVan(d.datum)))];
+
+/** De maand waarmee de agenda opent: die van de eerste dienst die nog moet komen. */
+function beginMaand() {
+  const eerst = rooster.find((d) => d.datum > config.vandaag) ?? rooster[0];
+  return eerst ? maandVan(eerst.datum) : maandVan(config.seizoen.van);
+}
+
+/**
+ * Een maandagenda (ma t/m zo) met vorige/volgende-knoppen. vulCel(cel, datum, dienst)
+ * vult de cel van elke dag; dienst is undefined op dagen zonder dienst.
+ */
+function agenda(houder, maand, zetMaand, vulCel) {
+  const maanden = seizoensMaanden();
+  const i = maanden.indexOf(maand);
+  houder.innerHTML = "";
+  const kop = document.createElement("div");
+  kop.className = "agendakop";
+  const knop = (tekst, label, doel) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "licht";
+    b.textContent = tekst;
+    b.setAttribute("aria-label", label);
+    b.disabled = !doel;
+    b.addEventListener("click", () => zetMaand(doel));
+    return b;
+  };
+  const titel = document.createElement("h3");
+  titel.textContent = maandNaam(maand);
+  kop.append(knop("‹", "Vorige maand", maanden[i - 1]), titel, knop("›", "Volgende maand", maanden[i + 1]));
+
+  const raster = document.createElement("div");
+  raster.className = "agenda";
+  for (const w of WEEKDAGEN) {
+    const th = document.createElement("div");
+    th.className = "weekdag";
+    th.textContent = w;
+    raster.append(th);
+  }
+  const eerste = new Date(`${maand}-01T12:00:00Z`);
+  const cellen = [];
+  for (let k = 0; k < (eerste.getUTCDay() + 6) % 7; k++) cellen.push([Object.assign(document.createElement("div"), { className: "cel leeg" })]);
+  const dagenInMaand = new Date(Date.UTC(eerste.getUTCFullYear(), eerste.getUTCMonth() + 1, 0)).getUTCDate();
+  const perDatum = new Map(rooster.map((d) => [d.datum, d]));
+  for (let dag = 1; dag <= dagenInMaand; dag++) {
+    const datum = `${maand}-${String(dag).padStart(2, "0")}`;
+    const d = perDatum.get(datum);
+    const cel = document.createElement("div");
+    cel.className = `cel ${d ? d.soort : "geen"}${datum === config.vandaag ? " vandaag" : ""}${datum <= config.vandaag ? " voorbij" : ""}`;
+    const nr = document.createElement("span");
+    nr.className = "nr";
+    nr.textContent = dag;
+    cel.append(nr);
+    if (d?.feestdag) cel.append(Object.assign(document.createElement("span"), { className: "feest", textContent: d.feestdag }));
+    vulCel(cel, datum, d);
+    cellen.push([cel, d]);
+  }
+  // Weken helemaal buiten het seizoen laten we weg.
+  for (let w = 0; w < cellen.length; w += 7) {
+    const week = cellen.slice(w, w + 7);
+    if (week.some(([, d]) => d)) raster.append(...week.map(([cel]) => cel));
+  }
+  houder.append(kop, raster);
+}
+
+function tekenRooster() {
+  roosterMaand ??= beginMaand();
+  agenda($("rooster"), roosterMaand, (m) => { roosterMaand = m; tekenRooster(); }, (cel, datum, d) => {
+    if (!d) return;
+    if (d.eigen) cel.classList.add("eigen");
+    const wie = document.createElement("span");
+    wie.className = d.naam ? "wie" : "wie vrij";
+    wie.textContent = d.eigen ? "jij" : d.naam ?? "vrij";
+    cel.append(wie);
+    cel.title = `${kortDatum(datum)}, ${d.van}–${d.tot}: ${d.naam ?? "nog vrij"}`;
+  });
+}
 
 async function start() {
   config = await api("/api/config");
@@ -70,23 +153,7 @@ async function start() {
 async function laadRooster() {
   rooster = await api("/api/diensten");
   vrij = rooster.filter((d) => d.datum > config.vandaag && !d.naam);
-  const tbody = $("rooster");
-  tbody.innerHTML = "";
-  for (const d of rooster) {
-    const tr = document.createElement("tr");
-    if (!d.naam) tr.className = "vrij";
-    if (d.eigen) tr.className = "eigen";
-    for (const tekst of [
-      kortDatum(d.datum) + (d.feestdag ? ` (${d.feestdag})` : ""),
-      `${d.van}–${d.tot}`,
-      d.naam ?? "vrij",
-    ]) {
-      const td = document.createElement("td");
-      td.textContent = tekst;
-      tr.append(td);
-    }
-    tbody.append(tr);
-  }
+  tekenRooster();
   toon("roosterBlok");
 }
 
@@ -226,32 +293,41 @@ function tekenKalender() {
   toon("kalenderBlok", !!pakket);
   if (!pakket) return;
   const telling = telKeuze([...gekozen], config);
-  const kal = $("kalender");
-  kal.innerHTML = "";
-  let maand = null, dagen;
-  for (const d of vrij) {
-    if (pakket[d.soort] === 0) continue;
-    const m = d.datum.slice(0, 7);
-    if (m !== maand) {
-      maand = m;
-      const blok = document.createElement("div");
-      blok.className = "maand";
-      blok.innerHTML = `<h3>${MAANDNAMEN[Number(m.slice(5)) - 1]}</h3><div class="dagen"></div>`;
-      kal.append(blok);
-      dagen = blok.querySelector(".dagen");
+  const vrijeData = new Set(vrij.map((d) => d.datum));
+  const wissel = (datum) => {
+    gekozen.has(datum) ? gekozen.delete(datum) : gekozen.add(datum);
+    tekenKalender();
+  };
+  kiesMaand ??= maandVan((vrij[0] ?? rooster[0])?.datum ?? config.seizoen.van);
+  agenda($("kalender"), kiesMaand, (m) => { kiesMaand = m; tekenKalender(); }, (cel, datum, d) => {
+    if (!d) return;
+    if (!vrijeData.has(datum) || pakket[d.soort] === 0) {
+      cel.classList.add("niet");
+      if (d.naam) cel.append(Object.assign(document.createElement("span"), { className: "wie", textContent: d.eigen ? "jij" : d.naam }));
+      return;
     }
     const knop = document.createElement("button");
     knop.type = "button";
-    knop.className = `dag ${d.soort}${gekozen.has(d.datum) ? " gekozen" : ""}`;
-    knop.textContent = kortDatum(d.datum) + (d.feestdag ? ` · ${d.feestdag}` : "");
-    knop.title = `${soortNaam[d.soort]}, ${d.van}–${d.tot}`;
-    knop.setAttribute("aria-pressed", gekozen.has(d.datum));
-    knop.disabled = !gekozen.has(d.datum) && telling[d.soort] >= pakket[d.soort];
-    knop.addEventListener("click", () => {
-      gekozen.has(d.datum) ? gekozen.delete(d.datum) : gekozen.add(d.datum);
-      tekenKalender();
-    });
-    dagen.append(knop);
+    knop.className = "kies";
+    knop.setAttribute("aria-pressed", gekozen.has(datum));
+    knop.setAttribute("aria-label", `${kortDatum(datum)}, ${soortNaam[d.soort]} ${d.van}–${d.tot}`);
+    knop.disabled = !gekozen.has(datum) && telling[d.soort] >= pakket[d.soort];
+    knop.addEventListener("click", () => wissel(datum));
+    if (gekozen.has(datum)) cel.classList.add("gekozen");
+    cel.classList.add("kiesbaar");
+    cel.append(knop);
+  });
+
+  const lijst = $("gekozenLijst");
+  lijst.innerHTML = "";
+  for (const datum of [...gekozen].sort()) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = `${kortDatum(datum)} ✕`;
+    chip.setAttribute("aria-label", `${kortDatum(datum)} weghalen`);
+    chip.addEventListener("click", () => wissel(datum));
+    lijst.append(chip);
   }
 
   const delen = ["weekend", "doordeweeks"].filter((s) => pakket[s] > 0).map((s) => {
