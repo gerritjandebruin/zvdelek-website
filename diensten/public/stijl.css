@@ -63,7 +63,7 @@ ul.pakketuitleg li { margin: 4px 0; }
 .cel.gekozen::after { content: "✓"; position: absolute; right: 5px; bottom: 3px; font-size: 1rem; }
 .cel.gekozen .feest { color: var(--wit); }
 /* Legenda: kleurstaaltjes als mini-dagcel (breder dan hoog, geen checkbox-vierkantje), per item gegroepeerd. */
-.legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 10px; cursor: default; user-select: none; }
+.legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--rand); border-radius: 8px; background: var(--achter); cursor: default; user-select: none; }
 .legenda .item { display: inline-flex; align-items: center; gap: 6px; }
 .legenda .item[hidden] { display: none; }
 .legenda .cel { display: inline-block; flex: none; width: 22px; height: 12px; border: 1px solid var(--rand); border-radius: 2px; background: var(--wit); }
