@@ -28,7 +28,7 @@ permalink: /contact/
 </div>
 </div>
 
-**Havendienst.** {% include "havendienst.njk" %} Reserveren kan niet; u kunt wel tijdens een havendienst bellen om te vragen of er nog plek is.
+**Havendienst.** {% include "havendienst.njk" %} Reserveren kan niet; kom gewoon langs of bel tijdens de havendiensttijden om te weten of er nog plek is.
 
 **Bankrekening.** {{ site.iban }} t.n.v. ZV de Lek.
 
