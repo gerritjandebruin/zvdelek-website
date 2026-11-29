@@ -258,18 +258,12 @@ async function laadRuil() {
   const { ontvangen, verstuurd } = await api("/api/ruil");
   const lijst = $("ruilLijst");
   lijst.innerHTML = "";
-  const regel = (label, tekst, knoppen) => {
-    const p = document.createElement("p");
-    p.className = "rij";
-    p.append(label, tekst);
-    for (const [label, klasse, actie] of knoppen) {
-      const b = document.createElement("button");
-      b.textContent = label;
-      if (klasse) b.className = klasse;
-      b.addEventListener("click", actie);
-      p.append(b);
-    }
-    lijst.append(p);
+  const kop = (tekst) => lijst.append(Object.assign(document.createElement("h3"), { textContent: tekst }));
+  const regel = (tekst, ...knoppen) => {
+    const div = document.createElement("div");
+    div.className = "ruilregel";
+    div.append(Object.assign(document.createElement("span"), { textContent: tekst }), acties(...knoppen));
+    lijst.append(div);
   };
   const beantwoord = (id, actie, ok) => async () => {
     try {
@@ -278,16 +272,16 @@ async function laadRuil() {
       await herlaad();
     } catch (e) { melding(e.message, "fout"); await herlaad(); }
   };
+  if (ontvangen.length) kop("Jouw antwoord nodig");
   for (const v of ontvangen) {
-    regel(badge("Jouw antwoord nodig", "oranje"), `${v.naam} wil ruilen: jij neemt ${kortDatum(v.hunDatum)} over, ${v.naam} neemt jouw ${kortDatum(v.jouwDatum)}.`, [
-      ["Accepteren", "", beantwoord(v.id, "accepteer", "De ruil is rond. Jullie krijgen allebei een mail met de nieuwe data.")],
-      ["Afwijzen", "licht", beantwoord(v.id, "afwijzen", `Afgewezen; ${v.naam} krijgt een mail.`)],
-    ]);
+    regel(`${v.naam} wil ruilen: jij neemt ${kortDatum(v.hunDatum)} over, ${v.naam} neemt jouw ${kortDatum(v.jouwDatum)}.`,
+      iconKnop("vink", "Accepteren", "", beantwoord(v.id, "accepteer", "De ruil is rond. Jullie krijgen allebei een mail met de nieuwe data.")),
+      iconKnop("kruis", "Afwijzen", "licht", beantwoord(v.id, "afwijzen", `Afgewezen; ${v.naam} krijgt een mail.`)));
   }
+  if (verstuurd.length) kop("Wacht op antwoord");
   for (const v of verstuurd) {
-    regel(badge("Wacht op antwoord", "grijs"), `Je hebt ${v.naam} gevraagd jouw ${kortDatum(v.jouwDatum)} te ruilen voor ${kortDatum(v.hunDatum)}. Wacht op antwoord.`, [
-      ["Intrekken", "licht", beantwoord(v.id, "intrekken", "Ruilverzoek ingetrokken.")],
-    ]);
+    regel(`Je hebt ${v.naam} gevraagd jouw ${kortDatum(v.jouwDatum)} te ruilen voor ${kortDatum(v.hunDatum)}.`,
+      iconKnop("prullenbak", "Verzoek intrekken", "licht", beantwoord(v.id, "intrekken", "Ruilverzoek ingetrokken.")));
   }
   toon("ruilBlok", ontvangen.length + verstuurd.length > 0);
 }
@@ -437,7 +431,7 @@ async function laadGegevens(openen = false) {
 const TYPENAMEN = { Lid: "Lid met ligplaats" };
 const typeNaam = (type) => TYPENAMEN[type] ?? (type || "Onbekend");
 
-/** Een badge; soort is "" (blauw), "licht", "oranje" of "grijs". */
+/** Een blauwe badge, zoals bij het pakket. */
 function badge(tekst, soort = "") {
   return Object.assign(document.createElement("span"), { className: `badge ${soort}`.trim(), textContent: tekst });
 }
@@ -447,6 +441,23 @@ const mailtoLink = (onderwerp, tekst) =>
 
 function meldKnop(onderwerp, tekst) {
   return Object.assign(document.createElement("a"), { className: "knop licht", href: mailtoLink(onderwerp, tekst), textContent: "Klopt niet" });
+}
+
+// Eenvoudige lijniconen (24x24, kleur volgt de tekst).
+const ICONEN = {
+  potlood: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  vink: '<path d="M20 6 9 17l-5-5"/>',
+  kruis: '<path d="M18 6 6 18M6 6l12 12"/>',
+  prullenbak: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+};
+
+/** Knop met alleen een icoon; het label staat in aria-label en als tooltip. */
+function iconKnop(icoon, label, klasse, actie) {
+  const b = knop("", `icoon ${klasse}`.trim(), actie);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONEN[icoon]}</svg>`;
+  b.setAttribute("aria-label", label);
+  b.title = label;
+  return b;
 }
 
 function knop(tekst, klasse, actie) {
@@ -495,14 +506,14 @@ function bewerkKnoppen(inputs, bewaar, ...extra) {
     opslaan.hidden = annuleer.hidden = !aan;
     if (aan) inputs[0].focus();
   };
-  const wijzig = knop("Wijzig", "licht", () => zet(true));
-  const opslaan = knop("Opslaan", "", async () => {
+  const wijzig = iconKnop("potlood", "Wijzigen", "licht", () => zet(true));
+  const opslaan = iconKnop("vink", "Opslaan", "", async () => {
     try {
       await bewaar();
       await laadGegevens();
     } catch (e) { melding(e.message, "fout"); }
   });
-  const annuleer = knop("Annuleren", "licht", () => {
+  const annuleer = iconKnop("kruis", "Annuleren", "licht", () => {
     inputs.forEach((i, n) => { i.value = oud[n]; });
     zet(false);
   });
@@ -516,7 +527,7 @@ function contactRij(c) {
   // Telefoon blijft altijd readonly: die wijzigt het lid in Socie.
   const [lTel] = veld("Telefoon", c.telefoon || "onbekend", { type: "tel", breed: "tel" });
   lTel.title = "Je telefoonnummer wijzig je in Socie.";
-  const weg = c.ik ? null : knop("Weghalen", "licht", async () => {
+  const weg = c.ik ? null : iconKnop("prullenbak", "Weghalen", "licht", async () => {
     if (!confirm(`${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`)) return;
     try {
       await api("/api/gegevens/verwijder", { method: "POST", body: { email: c.email } });
