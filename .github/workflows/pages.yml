@@ -1,13 +1,12 @@
-# Bouwt de site en publiceert hem op GitHub Pages.
-# Staat bewust op handmatig starten (workflow_dispatch). Activeren: zet de
-# regels onder "push:" aan en kies in de repo-instellingen
-# Settings → Pages → Source: GitHub Actions.
+# Bouwt de site en publiceert hem op GitHub Pages bij elke push naar main.
+# Het padvoorvoegsel komt uit de Pages-instellingen: /zvdelek-website op het
+# testadres github.io, leeg zodra het eigen domein zvdelek.nl is ingesteld.
 name: Publiceren op GitHub Pages
 
 on:
   workflow_dispatch:
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -27,8 +26,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: npm ci
-      - run: npm run build
+      - run: npx eleventy --pathprefix="${{ steps.pages.outputs.base_path }}/"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

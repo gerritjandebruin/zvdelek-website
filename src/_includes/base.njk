@@ -28,7 +28,7 @@
     </div>
   </nav>
 
-  <header class="hero d-flex align-items-center justify-content-center" style="--hero: url('/img/{{ hero or 'haven.jpg' }}')">
+  <header class="hero d-flex align-items-center justify-content-center" style="--hero: url('{{ ('/img/' + (hero or 'haven.jpg')) | htmlBaseUrl }}')">
     <p class="hero-titel m-0" aria-hidden="true">{{ heroTitel or title }}</p>
   </header>
 

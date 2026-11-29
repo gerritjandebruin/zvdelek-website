@@ -1,4 +1,10 @@
+import { HtmlBasePlugin } from "@11ty/eleventy";
+
 export default function (eleventyConfig) {
+  // Zet bij een build met --pathprefix (testadres op github.io) het voorvoegsel voor alle
+  // interne links. Op zvdelek.nl zelf is er geen voorvoegsel en verandert er niets.
+  eleventyConfig.addPlugin(HtmlBasePlugin);
+
   eleventyConfig.addPassthroughCopy("src/css");
   eleventyConfig.addPassthroughCopy("src/img");
   eleventyConfig.addPassthroughCopy("src/docs");

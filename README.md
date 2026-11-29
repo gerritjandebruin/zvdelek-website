@@ -45,7 +45,6 @@ De site draait op http://localhost:8080 en ververst bij elke wijziging. `npm run
 
 ## Publiceren
 
-1. Maak op GitHub een repository aan en push deze map.
-2. Zet in **Settings → Pages** de bron op **GitHub Actions**.
-3. Activeer `.github/workflows/pages.yml` door de `push:`-regels aan te zetten. Daarna publiceert elke commit op `main` de site binnen een paar minuten.
-4. Pas na de mailmigratie: zet bij **Settings → Pages → Custom domain** `zvdelek.nl` in (het bestand `CNAME` in deze map zegt hetzelfde) en wijs DNS naar GitHub Pages. Raak de MX-records daarbij niet aan.
+De repository staat op [github.com/gerritjandebruin/zvdelek-website](https://github.com/gerritjandebruin/zvdelek-website). Elke push naar `main` publiceert de site binnen een paar minuten via `.github/workflows/pages.yml`, voorlopig op het testadres https://www.gerritjandebruin.nl/zvdelek-website/ (GitHub zet project-sites onder het eigen domein van het account). De workflow zet dan zelf `/zvdelek-website` voor alle interne links.
+
+Pas na de mailmigratie: zet bij **Settings → Pages → Custom domain** `zvdelek.nl` in (het bestand `CNAME` in deze map zegt hetzelfde) en wijs DNS naar GitHub Pages. Raak de MX-records daarbij niet aan. Het voorvoegsel verdwijnt dan vanzelf bij de volgende publicatie.
