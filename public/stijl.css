@@ -23,6 +23,11 @@ button.gevaar { background: var(--rood); }
 .pakket:has(input:checked) { border-color: var(--blauw); background: var(--blauw-licht); }
 .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--blauw); color: var(--wit); font-size: .8rem; font-weight: 600; letter-spacing: .02em; vertical-align: middle; }
 .pakketnaam { display: block; margin-top: 6px; }
+.badge.licht { background: var(--blauw-licht); color: var(--blauw); }
+.badge.oranje { background: #fbe3c4; color: #8a4b00; }
+.badge.grijs { background: #e4e8ec; color: var(--grijs); }
+#schepenLijst li { padding: 2px 0; }
+#ruilLijst .badge { flex: none; }
 .teller { position: sticky; top: 0; z-index: 1; background: var(--wit); padding: 10px 0; border-bottom: 1px solid var(--rand); margin-bottom: 8px; }
 .teller b.klaar { color: var(--groen); }
 .keuzes { margin-top: 6px; gap: 6px; }

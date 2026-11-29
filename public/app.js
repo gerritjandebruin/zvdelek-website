@@ -191,7 +191,7 @@ function mailMelding(mail, basis) {
 
 function toonMijn(ik) {
   const pakket = zoekPakket(ik.inschrijving.pakket, config);
-  $("mijnPakket").textContent = `Pakket ${pakket.id}: ${pakket.naam}.`;
+  $("mijnPakket").replaceChildren(badge(`Pakket ${pakket.id}`), " ", pakket.naam);
   const tbody = $("mijnLijst");
   tbody.innerHTML = "";
   for (const d of ik.inschrijving.diensten) {
@@ -258,10 +258,10 @@ async function laadRuil() {
   const { ontvangen, verstuurd } = await api("/api/ruil");
   const lijst = $("ruilLijst");
   lijst.innerHTML = "";
-  const regel = (tekst, knoppen) => {
+  const regel = (label, tekst, knoppen) => {
     const p = document.createElement("p");
     p.className = "rij";
-    p.append(tekst);
+    p.append(label, tekst);
     for (const [label, klasse, actie] of knoppen) {
       const b = document.createElement("button");
       b.textContent = label;
@@ -279,13 +279,13 @@ async function laadRuil() {
     } catch (e) { melding(e.message, "fout"); await herlaad(); }
   };
   for (const v of ontvangen) {
-    regel(`${v.naam} wil ruilen: jij neemt ${kortDatum(v.hunDatum)} over, ${v.naam} neemt jouw ${kortDatum(v.jouwDatum)}.`, [
+    regel(badge("Jouw antwoord nodig", "oranje"), `${v.naam} wil ruilen: jij neemt ${kortDatum(v.hunDatum)} over, ${v.naam} neemt jouw ${kortDatum(v.jouwDatum)}.`, [
       ["Accepteren", "", beantwoord(v.id, "accepteer", "De ruil is rond. Jullie krijgen allebei een mail met de nieuwe data.")],
       ["Afwijzen", "licht", beantwoord(v.id, "afwijzen", `Afgewezen; ${v.naam} krijgt een mail.`)],
     ]);
   }
   for (const v of verstuurd) {
-    regel(`Je hebt ${v.naam} gevraagd jouw ${kortDatum(v.jouwDatum)} te ruilen voor ${kortDatum(v.hunDatum)}. Wacht op antwoord.`, [
+    regel(badge("Wacht op antwoord", "grijs"), `Je hebt ${v.naam} gevraagd jouw ${kortDatum(v.jouwDatum)} te ruilen voor ${kortDatum(v.hunDatum)}. Wacht op antwoord.`, [
       ["Intrekken", "licht", beantwoord(v.id, "intrekken", "Ruilverzoek ingetrokken.")],
     ]);
   }
@@ -420,11 +420,19 @@ async function laadGegevens(openen = false) {
     li.append(label, uit);
     tel.append(li);
   }
-  $("lidType").textContent = typeNaam(g.type);
+  $("lidType").replaceChildren(badge(typeNaam(g.type), "licht"));
   const schepen = $("schepenLijst");
   schepen.innerHTML = "";
-  for (const s of g.schepen.length ? g.schepen : ["Geen boot bekend."]) {
-    schepen.append(Object.assign(document.createElement("li"), { textContent: s }));
+  if (!g.schepen.length) schepen.append(Object.assign(document.createElement("li"), { textContent: "Geen boot bekend." }));
+  for (const s of g.schepen) {
+    // "Bootnaam: ligplaats B07", "Bootnaam: op de wachtlijst" of "Bootnaam: buiten de haven"
+    const [boot, waar = ""] = s.split(/: (?=[^:]*$)/);
+    const plek = waar.match(/^ligplaats (.+)$/);
+    const li = document.createElement("li");
+    li.append(boot, " ", plek ? badge(plek[1])
+      : waar === "op de wachtlijst" ? badge("wachtlijst", "oranje")
+      : badge(waar || "onbekend", "grijs"));
+    schepen.append(li);
   }
   const wie = `${g.relatienaam} (${g.relatie})`;
   $("typeMeld").href = mailtoLink(`Lidmaatschap klopt niet: ${wie}`,
@@ -442,6 +450,11 @@ let huidigAdres = {};
 
 const TYPENAMEN = { Lid: "Lid met ligplaats" };
 const typeNaam = (type) => TYPENAMEN[type] ?? (type || "Onbekend");
+
+/** Een badge; soort is "" (blauw), "licht", "oranje" of "grijs". */
+function badge(tekst, soort = "") {
+  return Object.assign(document.createElement("span"), { className: `badge ${soort}`.trim(), textContent: tekst });
+}
 
 const mailtoLink = (onderwerp, tekst) =>
   `mailto:${config.ledenadministratie}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`;
