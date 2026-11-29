@@ -123,6 +123,7 @@ button.icoon svg { width: 20px; height: 20px; }
 a.knop { display: inline-block; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-size: .95rem; }
 a.knop { background: var(--blauw); color: var(--wit); padding: 10px 18px; font-size: 1rem; }
 a.knop.licht { background: var(--blauw-licht); color: var(--blauw); }
+a.knop.klein { padding: 6px 12px; font-size: .9rem; }
 .voortgang { margin-bottom: 14px; }
 .voortgang-kop { display: flex; justify-content: space-between; font-size: .9rem; color: var(--grijs); margin-bottom: 4px; }
 .voortgang .progress-bar { background-color: var(--blauw); font-size: .8rem; }

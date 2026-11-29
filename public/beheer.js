@@ -105,7 +105,7 @@ function tekenZonder() {
     // In bcc, zodat leden elkaars adres niet zien.
     const onderwerp = encodeURIComponent(`Kies je havendiensten ${overzicht.seizoen}`);
     p.append(Object.assign(document.createElement("a"), {
-      className: "knop licht",
+      className: "knop licht klein",
       href: `mailto:?bcc=${alle.join(",")}&subject=${onderwerp}`,
       textContent: `Herinnering mailen aan ${zonder.filter((l) => l.emails).length} leden`,
     }));
