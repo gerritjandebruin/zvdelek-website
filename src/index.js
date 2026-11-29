@@ -670,7 +670,8 @@ async function overzicht(env) {
   const geboekt = new Map(results.map((r) => [r.datum, r]));
   const diensten = dienstDagen(config).map((d) => ({ ...d, ...(geboekt.get(d.datum) ?? {}) }));
   const { results: zonder } = await env.DB.prepare(
-    `SELECT r.relatie, r.naam, (SELECT COUNT(*) FROM leden l WHERE l.relatie = r.relatie) AS adressen
+    `SELECT r.relatie, r.naam, (SELECT COUNT(*) FROM leden l WHERE l.relatie = r.relatie) AS adressen,
+       (SELECT group_concat(email, ', ') FROM leden l WHERE l.relatie = r.relatie) AS emails
      FROM relaties r
      WHERE COALESCE(r.type, '') != 'Begunstiger'
        AND NOT EXISTS (SELECT 1 FROM inschrijvingen i WHERE i.seizoen = ? AND i.relatie = r.relatie)
