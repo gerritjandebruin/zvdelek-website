@@ -1,0 +1,73 @@
+{
+  "naam": "Z.V. de Lek",
+  "voluitNaam": "Zeilvereniging de Lek",
+  "url": "https://www.zvdelek.nl",
+  "email": "info@zvdelek.nl",
+  "telefoon": "030-6062970",
+  "telefoonLink": "+31306062970",
+  "iban": "NL72INGB0000674232",
+  "adres": {
+    "straat": "Lekboulevard 31",
+    "postcode": "3434 GK",
+    "plaats": "Nieuwegein"
+  },
+  "kaart": {
+    "embed": "https://maps.google.com/maps?q=ZV%20de%20Lek%2C%20Lekboulevard%2031%2C%20Nieuwegein&t=m&z=15&output=embed",
+    "link": "https://www.google.com/maps/search/?api=1&query=ZV%20de%20Lek%2C%20Lekboulevard%2031%2C%20Nieuwegein"
+  },
+  "havendienst": {
+    "seizoen": "17 april tot en met 27 september",
+    "doordeweeks": "19:00 tot 21:00 uur",
+    "weekend": "14:00 tot 21:00 uur"
+  },
+  "passanten": {
+    "liggeld": "€ 2,00 per strekkende meter per overnachting",
+    "elektriciteit": "€ 3,00 per dag",
+    "maxLengte": "15 meter"
+  },
+  "tarieven": {
+    "jaren": ["2026", "2027"],
+    "regels": [
+      { "omschrijving": "Basisbedrag", "eenheid": "per jaar", "2026": "€ 85,00", "2027": "€ 88,00" },
+      { "omschrijving": "Liggeld leden zomer", "eenheid": "per m² per seizoen", "2026": "€ 22,50", "2027": "€ 23,25" },
+      { "omschrijving": "Liggeld niet-leden zomer", "eenheid": "per m² per seizoen", "2026": "€ 45,00", "2027": "€ 46,50" },
+      { "omschrijving": "Liggeld leden winter", "eenheid": "per m lengte per seizoen", "2026": "€ 28,25", "2027": "€ 29,25" },
+      { "omschrijving": "Liggeld niet-leden winter", "eenheid": "per m lengte per seizoen", "2026": "€ 56,50", "2027": "€ 58,50" },
+      { "omschrijving": "Passanten", "eenheid": "per m lengte per dag", "2026": "€ 2,00", "2027": "€ 2,00" },
+      { "omschrijving": "Elektra passanten", "eenheid": "per dag", "2026": "€ 3,00", "2027": "€ 3,00" },
+      { "omschrijving": "Stroom steiger leden", "eenheid": "per seizoen", "2026": "€ 50,00", "2027": "€ 50,00" },
+      { "omschrijving": "Begunstiger (voorrang op ligplaats)", "eenheid": "per jaar, minimaal", "2026": "€ 50,00", "2027": "€ 50,00" },
+      { "omschrijving": "Eenmalige entree", "eenheid": "bij aanvaarding lidmaatschap", "2026": "€ 500,00", "2027": "€ 500,00" },
+      { "omschrijving": "Inschrijfgeld ligplaats of wachtlijst", "eenheid": "eenmalig", "2026": "€ 50,00", "2027": "€ 50,00" },
+      { "omschrijving": "Statiegeld sleutel clubhuis", "eenheid": "eenmalig", "2026": "€ 50,00", "2027": "€ 50,00" }
+    ],
+    "toelichting": "Zomerseizoen van 1 april tot 1 november, winterseizoen van 1 november tot 1 april (in het water of op de wal). Het liggeld wordt geïnd als contributie zomer of winter, met eenmaal per jaar het basisbedrag, en moet vóór 1 januari respectievelijk 1 november voorafgaand aan het seizoen betaald zijn."
+  },
+  "documenten": [
+    {
+      "titel": "Informatiewijzer niet-leden",
+      "url": "/docs/informatiewijzer-niet-leden.pdf"
+    },
+    {
+      "titel": "Aanvraagformulier vaste ligplaats",
+      "url": "/docs/aanvraagformulier.pdf"
+    },
+    {
+      "titel": "Tarieven 2026",
+      "url": "/docs/tarieven-2026.pdf"
+    }
+  ],
+  "dienstinschrijving": "",
+  "dronefilm": "OBZ6hbUaTAg",
+  "verenigingsdocumenten": [
+    { "titel": "Statuten (1987)", "url": "/docs/statuten.pdf" },
+    { "titel": "Huishoudelijk Reglement (versie 2.0, ALV 9 maart 2020)", "url": "/docs/huishoudelijk-reglement.pdf" }
+  ],
+  "menu": [
+    { "titel": "Home", "url": "/" },
+    { "titel": "Onze haven", "url": "/over-ons/" },
+    { "titel": "Passanten", "url": "/passanten/" },
+    { "titel": "Contact", "url": "/contact/" },
+    { "titel": "Leden", "url": "/leden/" }
+  ]
+}

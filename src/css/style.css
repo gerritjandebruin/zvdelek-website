@@ -1,0 +1,63 @@
+/* ZV de Lek – Bootstrap 5 met de roze accentkleur van de oude site */
+:root {
+  --accent: #cc3366;
+  --accent-donker: #a3284f;
+  --accent-rgb: 204, 51, 102;
+  --water: #2f5d7c;
+  --bs-primary: var(--accent);
+  --bs-primary-rgb: var(--accent-rgb);
+  --bs-link-color: var(--accent);
+  --bs-link-color-rgb: var(--accent-rgb);
+  --bs-link-hover-color: var(--accent-donker);
+  --bs-link-hover-color-rgb: 163, 40, 79;
+  --bs-body-font-size: 1.0625rem;
+}
+
+a { text-underline-offset: 0.15em; }
+:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--accent);
+  --bs-btn-border-color: var(--accent);
+  --bs-btn-hover-bg: var(--accent-donker);
+  --bs-btn-hover-border-color: var(--accent-donker);
+  --bs-btn-active-bg: var(--accent-donker);
+  --bs-btn-active-border-color: var(--accent-donker);
+  --bs-btn-focus-shadow-rgb: var(--accent-rgb);
+}
+
+/* Menu */
+.logo { font-size: 1.9rem; font-weight: 600; color: var(--accent) !important; }
+.navbar .nav-link { color: var(--accent); border-bottom: 2px solid transparent; }
+.navbar .nav-link:hover, .navbar .nav-link.active { color: var(--accent-donker); border-bottom-color: var(--accent); }
+
+/* Foto bovenaan; zonder foto valt hij terug op een waterkleur */
+.hero {
+  min-height: clamp(10rem, 32vw, 22rem);
+  background: var(--hero) center / cover no-repeat, linear-gradient(160deg, #8fb3c9, var(--water));
+}
+.hero-titel { color: #fff; font-size: clamp(1.75rem, 5vw, 3rem); font-weight: 600; text-shadow: 0 2px 8px rgba(0,0,0,.55); }
+
+/* Eén gecentreerde kolom met een leesbare regellengte */
+.inhoud, .smal { max-width: 52rem; margin-inline: auto; }
+.inhoud h1 { margin-bottom: 1rem; }
+.inhoud > h2 { margin-top: 2.5rem; }
+.inhoud .card h2 { font-size: 1.25rem; }
+.inhoud .accordion-header { margin: 0; }
+.kaart-embed { border: 0; width: 100%; aspect-ratio: 16 / 9; border-radius: .375rem; }
+
+/* Knop die eruitziet als onderstreepte tekst, voor de tooltip in de voettekst */
+.tip { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; cursor: help; }
+.inhoud > img, figure img { border-radius: .375rem; margin: 1.5rem 0; }
+figure img { margin: 0 0 .4rem; }
+figcaption { color: var(--bs-secondary-color); font-size: .95rem; }
+
+/* Uitklapblokken op Home */
+.accordion { --bs-accordion-active-color: var(--accent-donker); --bs-accordion-active-bg: #fdf3f6; --bs-accordion-btn-focus-box-shadow: 0 0 0 .25rem rgba(var(--accent-rgb), .25); }
+.accordion-button { font-weight: 600; }
+
+.fotos { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); margin: 1.5rem 0; }
+.fotos img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: .375rem; }
+
+.voet { background: #333; color: #eee; font-size: .95rem; }
+.voet a { color: #fff; }

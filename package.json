@@ -1,0 +1,17 @@
+{
+  "name": "zvdelek-website",
+  "version": "1.0.0",
+  "description": "Website ZV de Lek (statisch, Eleventy)",
+  "scripts": {
+    "start": "eleventy --serve --port 8080",
+    "build": "eleventy"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@11ty/eleventy": "^3.1.8"
+  },
+  "private": true,
+  "dependencies": {
+    "bootstrap": "^5.3.9"
+  }
+}

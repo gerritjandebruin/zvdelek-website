@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if title and page.url != "/" %}{{ title }} – {% endif %}{{ site.naam }}</title>
+  <meta name="description" content="{{ description or 'Passanten- en verenigingshaven van ZV de Lek aan de Lek in Nieuwegein, naast het fietsveer naar Vianen.' }}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 p-2 bg-white z-3" href="#inhoud">Naar de inhoud</a>
+
+  <nav class="navbar navbar-expand-md bg-white border-bottom" aria-label="Hoofdmenu">
+    <div class="container">
+      <a class="navbar-brand logo" href="/">{{ site.naam }}</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menu openen">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav ms-auto">
+          {%- for item in site.menu %}
+          <li class="nav-item"><a class="nav-link{% if page.url == item.url %} active{% endif %}" href="{{ item.url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.titel }}</a></li>
+          {%- endfor %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero d-flex align-items-center justify-content-center" style="--hero: url('/img/{{ hero or 'haven.jpg' }}')">
+    <p class="hero-titel m-0" aria-hidden="true">{{ heroTitel or title }}</p>
+  </header>
+
+  <main id="inhoud" class="container py-5 flex-grow-1">
+    <div class="inhoud">
+      {{ content | safe }}
+    </div>
+  </main>
+
+  <footer class="voet py-4">
+    <div class="container smal">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <strong>{{ site.voluitNaam }}</strong><br>
+          {{ site.adres.straat }}<br>
+          {{ site.adres.postcode }} {{ site.adres.plaats }}
+        </div>
+        <div class="col-md-4">
+          <a href="mailto:{{ site.email }}">{{ site.email }}</a><br>
+          <a href="tel:{{ site.telefoonLink }}">{{ site.telefoon }}</a> (tijdens <button type="button" class="tip" data-bs-toggle="tooltip" data-bs-title="{% include 'havendienst.njk' %}">havendienst</button>)<br>
+          {{ site.iban }} t.n.v. ZV de Lek
+        </div>
+        <div class="col-md-4 text-md-end">&copy; {{ "" | jaar }} {{ site.naam }}</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/vendor/bootstrap.bundle.min.js" defer></script>
+  <script src="/js/site.js" defer></script>
+</body>
+</html>
