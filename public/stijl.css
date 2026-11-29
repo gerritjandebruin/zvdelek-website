@@ -21,6 +21,8 @@ button.gevaar { background: var(--rood); }
 #pakketten { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 8px; margin-bottom: 4px; }
 .pakket { display: block; border: 2px solid var(--rand); border-radius: 10px; padding: 10px 12px; margin: 6px 0; cursor: pointer; }
 .pakket:has(input:checked) { border-color: var(--blauw); background: var(--blauw-licht); }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--blauw); color: var(--wit); font-size: .8rem; font-weight: 600; letter-spacing: .02em; vertical-align: middle; }
+.pakketnaam { display: block; margin-top: 6px; }
 .teller { position: sticky; top: 0; z-index: 1; background: var(--wit); padding: 10px 0; border-bottom: 1px solid var(--rand); margin-bottom: 8px; }
 .teller b.klaar { color: var(--groen); }
 .keuzes { margin-top: 6px; gap: 6px; }

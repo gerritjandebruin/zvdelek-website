@@ -305,8 +305,9 @@ function toonKiezen() {
   for (const p of config.pakketten) {
     const label = document.createElement("label");
     label.className = "pakket";
-    label.innerHTML = `<input type="radio" name="pakket"> <b>Pakket ${p.id}</b>: `;
-    label.append(p.naam);
+    label.innerHTML = `<input type="radio" name="pakket"> <span class="badge"></span><span class="pakketnaam"></span>`;
+    label.querySelector(".badge").textContent = `Pakket ${p.id}`;
+    label.querySelector(".pakketnaam").textContent = p.naam;
     const input = label.querySelector("input");
     input.value = p.id;
     input.addEventListener("change", () => { gekozen = new Set(); tekenKalender(); });
