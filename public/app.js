@@ -45,7 +45,7 @@ function tekenRooster() {
   const pakket = $("kiezen").hidden ? null : zoekPakket(pakketId(), config);
   const telling = telKeuze([...gekozen], config);
   const vrijeData = new Set(vrij.map((d) => d.datum));
-  agenda($("rooster"), { maand: roosterMaand, dagen: rooster, vandaag: config.vandaag }, (m) => { roosterMaand = m; tekenRooster(); }, (cel, datum, d) => {
+  agenda($("rooster"), { maand: roosterMaand, dagen: rooster, vandaag: config.vandaag, isVrij: (d) => !d.naam }, (m) => { roosterMaand = m; tekenRooster(); }, (cel, datum, d) => {
     if (!d) return;
     cel.title = `${kortDatum(datum)}, ${d.van}–${d.tot}: ${d.naam ?? "nog vrij"}`;
     if (pakket && vrijeData.has(datum) && pakket[d.soort] > 0) {

@@ -148,7 +148,7 @@ async function laadWijzigingen() {
 
 function tekenRooster() {
   roosterMaand ??= beginMaand(overzicht.diensten, config.vandaag);
-  agenda($("rooster"), { maand: roosterMaand, dagen: overzicht.diensten, vandaag: config.vandaag },
+  agenda($("rooster"), { maand: roosterMaand, dagen: overzicht.diensten, vandaag: config.vandaag, isVrij: (d) => !d.relatie },
     (m) => { roosterMaand = m; tekenRooster(); },
     (cel, datum, d) => {
       if (!d) return;

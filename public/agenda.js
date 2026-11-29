@@ -17,9 +17,9 @@ export function beginMaand(dagen, vandaag) {
  * Teken de agenda van `maand` in `houder`. `dagen` zijn de diensten van het seizoen
  * ({ datum, soort, feestdag }); vulCel(cel, datum, dienst) vult elke dag, waarbij
  * dienst undefined is op dagen zonder dienst. zetMaand(maand) wordt aangeroepen
- * bij vorige/volgende.
+ * bij vorige/volgende. isVrij(dienst) is optioneel en zet een vrij-teller bij de maand.
  */
-export function agenda(houder, { maand, dagen, vandaag }, zetMaand, vulCel) {
+export function agenda(houder, { maand, dagen, vandaag, isVrij }, zetMaand, vulCel) {
   const maanden = [...new Set(dagen.map((d) => maandVan(d.datum)))];
   const i = maanden.indexOf(maand);
   houder.innerHTML = "";
@@ -56,6 +56,12 @@ export function agenda(houder, { maand, dagen, vandaag }, zetMaand, vulCel) {
     if (d?.feestdag) cel.append(Object.assign(document.createElement("span"), { className: "feest", textContent: d.feestdag }));
     vulCel(cel, datum, d);
     cellen.push([cel, d]);
+  }
+  // Met `isVrij` staat naast de maandnaam hoeveel diensten er na vandaag nog vrij zijn.
+  if (isVrij) {
+    const komend = dagen.filter((d) => maandVan(d.datum) === maand && d.datum > vandaag);
+    const aantal = komend.filter(isVrij).length;
+    if (komend.length) titel.append(Object.assign(document.createElement("span"), { className: "aantalvrij", textContent: aantal ? `${aantal} vrij` : "vol" }));
   }
   // Weken helemaal buiten het seizoen laten we weg.
   for (let w = 0; w < cellen.length; w += 7) {
