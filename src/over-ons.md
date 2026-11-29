@@ -5,7 +5,7 @@ permalink: /over-ons/
 ---
 # Onze haven
 
-Onze haven is een getijdenhaven. Omdat de Lek vanaf onze haven in open verbinding staat met de Noordzee, merkt u de getijdenwerking van eb en vloed duidelijk. Onder normale omstandigheden is het tijverschil zo'n 1,5 meter.
+Onze haven is een getijdenhaven. Omdat de Lek vanaf onze haven in open verbinding staat met de Noordzee, merkt u de getijdenwerking van eb en vloed duidelijk. Onder normale omstandigheden is het tijverschil zo'n 1,5 meter. Onze steigers drijven en bewegen met het tij mee, dus u ligt bij eb en vloed altijd even hoog ten opzichte van de steiger.
 
 <img src="/img/haven-overzicht.jpg" width="1200" height="800" alt="De haven vanaf de dijk gezien: boten aan de steigers, met daarachter rietland en de Lek.">
 
