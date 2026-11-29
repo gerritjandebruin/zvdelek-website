@@ -65,6 +65,7 @@ button.gevaar { background: var(--rood); }
 .melding { padding: 10px 12px; border-radius: 8px; margin: 10px 0; }
 .melding.ok { background: #e5f4ea; color: var(--groen); }
 .melding.fout { background: #fbe9e7; color: var(--rood); }
+ul.tijden { margin: 0; padding-left: 20px; }
 ul.diensten { padding-left: 20px; }
 ul.diensten li { margin-bottom: 8px; }
 .ruil { display: inline-flex; gap: 6px; flex-wrap: wrap; }

@@ -143,7 +143,9 @@ async function start() {
     melding("Deze inloglink is verlopen of ongeldig. Vraag hieronder een nieuwe aan.", "fout");
     history.replaceState(null, "", "/");
   }
-  $("tijden").textContent = `Weekend en feestdagen ${config.tijden.weekend.van}–${config.tijden.weekend.tot}, doordeweeks ${config.tijden.doordeweeks.van}–${config.tijden.doordeweeks.tot}. Seizoen ${kortDatum(config.seizoen.van)} t/m ${kortDatum(config.seizoen.tot)} ${config.jaar}.`;
+  for (const [soort, t] of [["Weekend en feestdagen", config.tijden.weekend], ["Doordeweeks", config.tijden.doordeweeks]]) {
+    $("tijden").append(Object.assign(document.createElement("li"), { textContent: `${soort}: ${t.van}–${t.tot}` }));
+  }
   $("uitlegTekst").textContent = "Elk lid draait één pakket diensten per seizoen. Kies een pakket en daarna je data; je kunt pas inschrijven als het pakket compleet is. Je krijgt een bevestiging per mail.";
   toon("uitleg");
   document.querySelectorAll(".contact").forEach((el) => { el.textContent = config.contact; });
@@ -309,7 +311,6 @@ function toonKiezen() {
 
 function toonKiesmodus(aan) {
   toon("kiezen", aan);
-  toon("roosterUitleg", !aan);
   $("roosterKop").textContent = aan ? "Kies je pakket en je data" : "Rooster";
   tekenKalender();
 }
