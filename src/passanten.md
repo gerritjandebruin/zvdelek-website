@@ -39,6 +39,8 @@ Hangt onze koffievlag uit, dan schenken we gratis koffie en thee. Als er een hav
 
 Op slechts drie minuten lopen ligt een fraai winkelcentrum met onder andere een bakker, slager, slijterij, kapper, boekhandel, dierenwinkel, een grote Albert Heijn, een Kwalitaria-snackbar en een Action. Ook een huisarts en apotheek zitten daar.
 
+Ook de historische kern van Vreeswijk is op loopafstand, met een ijssalon en gezellige restaurants, zoals een pizzeria aan de oude havenkom. En natuurlijk is voor schippers de Museumwerf ook interessant en op loopafstand.
+
 <div class="fotos breed">
 <img src="/img/foto-847.jpg" width="1024" height="683" alt="Zithoek in het clubhuis" loading="lazy">
 <img src="/img/foto-869.jpg" width="1024" height="683" alt="Wastafel in het sanitair" loading="lazy">
