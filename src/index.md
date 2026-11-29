@@ -42,7 +42,7 @@ In deze getijdenhaven is plaats voor vaartuigen van klein tot groot: van visboot
 <div class="card bg-body-tertiary border-0 my-4">
 <div class="card-body">
 <h2>Neem contact op!</h2>
-<p>Mail ons op <a href="mailto:{{ site.email }}">{{ site.email }}</a> of bel tijdens de havendienst naar <a href="tel:{{ site.telefoonLink }}">{{ site.telefoon }}</a>.</p>
+<p>Mail ons op <a href="mailto:{{ site.email }}">{{ site.email }}</a> of bel tijdens de <button type="button" class="tip" data-bs-toggle="tooltip" data-bs-title="{% include 'havendienst.njk' %}">havendienst</button> naar <a href="tel:{{ site.telefoonLink }}">{{ site.telefoon }}</a>.</p>
 <a class="btn btn-primary" href="/contact/">Contact en route</a>
 </div>
 </div>
