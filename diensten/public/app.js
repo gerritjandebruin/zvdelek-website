@@ -218,8 +218,8 @@ async function laadRuil() {
   if (ontvangen.length) kop("Jouw antwoord nodig");
   for (const v of ontvangen) {
     regel(`${v.naam} wil ruilen. ${v.naam} neemt jouw dienst over op ${kortDatum(v.jouwDatum)} en jij doet dan de dienst op ${kortDatum(v.hunDatum)}.`,
-      iconKnop("vink", "Accepteren", "", beantwoord(v.id, "accepteer", "De ruil is rond. Jullie krijgen allebei een mail met de nieuwe data.")),
-      iconKnop("kruis", "Afwijzen", "licht", beantwoord(v.id, "afwijzen", `Afgewezen; ${v.naam} krijgt een mail.`)));
+      iconKnop("vink", "Accepteren", "ja", beantwoord(v.id, "accepteer", "De ruil is rond. Jullie krijgen allebei een mail met de nieuwe data.")),
+      iconKnop("kruis", "Afwijzen", "nee", beantwoord(v.id, "afwijzen", `Afgewezen; ${v.naam} krijgt een mail.`)));
   }
   if (verstuurd.length) kop("Wacht op antwoord");
   for (const v of verstuurd) {

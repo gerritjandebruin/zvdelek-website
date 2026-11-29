@@ -18,6 +18,8 @@ button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 0; backg
 button:disabled { background: #9aa7b1; cursor: not-allowed; }
 button.licht { background: var(--blauw-licht); color: var(--blauw); }
 button.gevaar { background: var(--rood); }
+button.ja { background: var(--groen); }
+button.nee { background: #fbe9e7; color: var(--rood); }
 button.klein { padding: 6px 12px; font-size: .9rem; }
 .bevestig { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #fbe9e7; color: var(--rood); }
 .bevestig span { flex: 1 1 220px; }
