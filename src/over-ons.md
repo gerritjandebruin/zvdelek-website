@@ -11,7 +11,7 @@ Onze haven is een getijdenhaven. Omdat de Lek vanaf onze haven in open verbindin
 
 ## Geschiedenis
 
-Eeuwenlang voer er een veerpont tussen Vreeswijk en Vianen. In 1840 kwam er een schipbrug, een belangrijke noord-zuidverbinding, op de plaats van het huidige fietsveer. Vanwege de ijsgang werden de scheepjes van die brug 's winters in een speciaal gegraven haven gelegd: onze huidige haven. De schipbrug deed dienst tot de oude Lekbrug in 1936 openging.
+Eeuwenlang voer er een veerpont tussen Vreeswijk en Vianen. In 1840 kwam er een schipbrug, een belangrijke noord-zuidverbinding, op de plaats van het huidige fietsveer. Vanwege de ijsgang werden de scheepjes van die brug 's winters in een speciaal gegraven haven gelegd: onze huidige haven. De schipbrug deed dienst tot de oude Lekbrug in 1936 openging. Hoe de haven en de omgeving er toen bij lagen, ziet u op de [kaart van 1887 op Topotijdreis](https://www.topotijdreis.nl/kaart/1887/@135564.25762252611,446197.7269531947,10.448603029544298).
 
 <figure>
 <img src="/img/historie-1.png" width="391" height="261" alt="Oude ansichtkaart van de schipbrug over de Lek bij Vianen, met de pontonbootjes onder het brugdek.">
