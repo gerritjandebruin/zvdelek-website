@@ -62,13 +62,15 @@ ul.pakketuitleg li { margin: 4px 0; }
 .cel.gekozen { background: var(--blauw); color: var(--wit); }
 .cel.gekozen::after { content: "✓"; position: absolute; right: 5px; bottom: 3px; font-size: 1rem; }
 .cel.gekozen .feest { color: var(--wit); }
-.legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; }
-.legenda .cel { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--rand); border-radius: 4px; background: var(--wit); }
+/* Legenda: kleurstaaltjes als mini-dagcel (breder dan hoog, geen checkbox-vierkantje), per item gegroepeerd. */
+.legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 10px; cursor: default; user-select: none; }
+.legenda .item { display: inline-flex; align-items: center; gap: 6px; }
+.legenda .item[hidden] { display: none; }
+.legenda .cel { display: inline-block; flex: none; width: 22px; height: 12px; border: 1px solid var(--rand); border-radius: 2px; background: var(--wit); }
 .legenda .cel.weekend { background: #eef5fa; border-color: #a9c9e0; }
 .legenda .cel.eigen { background: var(--blauw); }
 .legenda .cel.vrij { border: 1px dashed var(--groen); background: #d9f0e0; }
 .legenda .cel.kiesbaar { border: 2px solid var(--blauw); }
-#legendaKies { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 480px) {
   .agenda .cel { min-height: 54px; padding: 2px 3px; font-size: .68rem; }
   .cel .feest { font-size: .6rem; }
