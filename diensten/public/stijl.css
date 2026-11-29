@@ -12,7 +12,9 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; }
 section { background: var(--wit); border: 1px solid var(--rand); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
 h2 { margin: 0 0 8px; font-size: 1.1rem; }
 p { margin: 0 0 10px; }
-.klein { font-size: .9rem; color: var(--grijs); }
+.klein { font-size: .9rem; }
+/* Kleine tekst is grijs; kleine knoppen houden hun eigen tekstkleur. */
+:not(button).klein { color: var(--grijs); }
 input[type=email], input[type=text], input[type=tel], select { font: inherit; padding: 10px 12px; border: 1px solid var(--rand); border-radius: 8px; width: 100%; max-width: 420px; }
 button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 0; background: var(--blauw); color: var(--wit); cursor: pointer; }
 button:disabled { background: #9aa7b1; cursor: not-allowed; }
