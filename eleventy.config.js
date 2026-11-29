@@ -9,7 +9,8 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/img");
   eleventyConfig.addPassthroughCopy("src/docs");
   eleventyConfig.addPassthroughCopy("src/js");
-  eleventyConfig.addPassthroughCopy({ "src/favicon.svg": "favicon.svg" });
+  // Favicon: het clublogo, zelfde als zvdelek.nl en de dienstentool.
+  for (const f of ["favicon.ico", "favicon-32.png", "favicon-192.png", "apple-touch-icon.png"]) eleventyConfig.addPassthroughCopy({ [`src/${f}`]: f });
   // Bootstrap komt uit npm en wordt meegekopieerd; geen externe CDN nodig.
   eleventyConfig.addPassthroughCopy({
     "node_modules/bootstrap/dist/css/bootstrap.min.css": "vendor/bootstrap.min.css",
