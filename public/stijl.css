@@ -17,6 +17,11 @@ button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 0; backg
 button:disabled { background: #9aa7b1; cursor: not-allowed; }
 button.licht { background: var(--blauw-licht); color: var(--blauw); }
 button.gevaar { background: var(--rood); }
+button.klein { padding: 6px 12px; font-size: .9rem; }
+.bevestig { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #fbe9e7; color: var(--rood); }
+.bevestig span { flex: 1 1 220px; }
+ul.pakketuitleg { list-style: none; margin: 0 0 10px; padding: 0; }
+ul.pakketuitleg li { margin: 4px 0; }
 .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 #pakketten { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 8px; margin-bottom: 4px; }
 .pakket { display: block; border: 2px solid var(--rand); border-radius: 10px; padding: 10px 12px; margin: 6px 0; cursor: pointer; }

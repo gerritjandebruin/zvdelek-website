@@ -1,5 +1,6 @@
 import { controleerKeuze, kortDatum, ruilFout, telKeuze, zoekPakket } from "./regels.js";
 import { controleerAdres, mailFout, naamFout } from "./gegevens.js";
+import { vraagBevestiging } from "./bevestig.js";
 
 const $ = (id) => document.getElementById(id);
 const toon = (id, aan = true) => { $(id).hidden = !aan; };
@@ -148,7 +149,13 @@ async function start() {
   for (const [soort, t] of [["Weekend en feestdagen", config.tijden.weekend], ["Doordeweeks", config.tijden.doordeweeks]]) {
     $("tijden").append(Object.assign(document.createElement("li"), { textContent: `${soort}: ${t.van}–${t.tot}` }));
   }
-  $("uitlegTekst").textContent = "Elk lid draait één pakket diensten per seizoen. Kies een pakket en daarna je data; je kunt pas inschrijven als het pakket compleet is. Je krijgt een bevestiging per mail.";
+  $("uitlegTekst").textContent = "Elk lid draait één pakket diensten per seizoen. Er zijn drie pakketten:";
+  $("pakketUitleg").replaceChildren(...config.pakketten.map((p) => {
+    const li = document.createElement("li");
+    li.append(badge(`Pakket ${p.id}`), " ", p.naam);
+    return li;
+  }));
+  $("uitlegTekst2").textContent = "Kies een pakket en daarna je data; je kunt pas inschrijven als het pakket compleet is. Je krijgt een bevestiging per mail. De tijden:";
   toon("uitleg");
   document.querySelectorAll(".contact").forEach((el) => { el.textContent = config.contact; });
 
@@ -368,8 +375,8 @@ $("bevestig").addEventListener("click", async () => {
   }
 });
 
-$("annuleer").addEventListener("click", async () => {
-  if (!confirm("Weet je zeker dat je je inschrijving wilt annuleren? Je data komen dan vrij voor anderen.")) return;
+$("annuleer").addEventListener("click", () => vraagBevestiging($("annuleer"),
+  "Je hele inschrijving annuleren? Je data komen dan vrij voor anderen.", "Ja, annuleren", async () => {
   try {
     await api("/api/annuleer", { method: "POST" });
     melding("Je inschrijving is geannuleerd. Kies hieronder opnieuw.");
@@ -378,7 +385,7 @@ $("annuleer").addEventListener("click", async () => {
     await laadRooster();
     toonKiezen();
   } catch (e) { melding(e.message, "fout"); }
-});
+}));
 
 $("loginForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
@@ -527,14 +534,14 @@ function contactRij(c) {
   // Telefoon blijft altijd readonly: die wijzigt het lid in Socie.
   const [lTel] = veld("Telefoon", c.telefoon || "onbekend", { type: "tel", breed: "tel" });
   lTel.title = "Je telefoonnummer wijzig je in Socie.";
-  const weg = c.ik ? null : iconKnop("prullenbak", "Weghalen", "licht", async () => {
-    if (!confirm(`${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`)) return;
-    try {
-      await api("/api/gegevens/verwijder", { method: "POST", body: { email: c.email } });
-      melding(`${c.email} is weggehaald.`);
-      await laadGegevens();
-    } catch (e) { melding(e.message, "fout"); }
-  });
+  const weg = c.ik ? null : iconKnop("prullenbak", "Weghalen", "licht", () => vraagBevestiging(weg,
+    `${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`, "Ja, weghalen", async () => {
+      try {
+        await api("/api/gegevens/verwijder", { method: "POST", body: { email: c.email } });
+        melding(`${c.email} is weggehaald.`);
+        await laadGegevens();
+      } catch (e) { melding(e.message, "fout"); }
+    }, weg.closest(".veldrij")));
   const knoppen = bewerkKnoppen([naam, mail], async () => {
     const fout = naamFout(naam.value) ?? mailFout(mail.value);
     if (fout) throw new Error(fout);

@@ -1,4 +1,5 @@
 import { kortDatum } from "./regels.js";
+import { vraagBevestiging } from "./bevestig.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -131,8 +132,9 @@ $("verplaatsForm").addEventListener("submit", (ev) => {
 $("annuleerForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const relatie = $("aLid").value;
-  if (!confirm(`Inschrijving van ${$("aLid").selectedOptions[0].textContent} annuleren? Het lid krijgt een mail.`)) return;
-  actie(() => api("/api/beheer/annuleer", { relatie }), "Inschrijving geannuleerd.");
+  const knop = ev.submitter ?? $("annuleerForm").querySelector("button");
+  vraagBevestiging(knop, `Inschrijving van ${$("aLid").selectedOptions[0].textContent} annuleren? Het lid krijgt een mail.`, "Ja, annuleren",
+    () => actie(() => api("/api/beheer/annuleer", { relatie }), "Inschrijving geannuleerd."), $("annuleerForm"));
 });
 
 $("boekForm").addEventListener("submit", (ev) => {
