@@ -42,27 +42,21 @@
       <button class="gevaar" id="annuleer" hidden>Inschrijving annuleren</button>
     </section>
 
-    <section id="kiezen" hidden>
-      <h2>1. Kies je pakket</h2>
-      <div id="pakketten"></div>
-      <div id="kalenderBlok" hidden>
-        <h2 style="margin-top:16px">2. Kies je data</h2>
-        <p class="klein">Tik op een vrije dag om hem te kiezen; nog een keer tikken haalt hem weg. Blauw getinte dagen zijn weekend- of feestdagen.</p>
-        <div class="teller">
-          <div class="rij"><span id="teller"></span><button id="bevestig" disabled>Inschrijven</button></div>
-          <div class="rij keuzes" id="gekozenLijst"></div>
-        </div>
-        <div id="kalender"></div>
-      </div>
-    </section>
-
     <section id="dicht" hidden><p id="dichtTekst"></p></section>
 
     <section id="roosterBlok" hidden>
-      <h2>Rooster</h2>
-      <p class="klein">Wie wanneer dienst heeft. Ruilen met een ander lid doe je bij Jouw diensten; het andere lid krijgt een mail en accepteert online.</p>
+      <h2 id="roosterKop">Rooster</h2>
+      <div id="kiezen" hidden>
+        <p class="klein">Kies een pakket en tik daarna je data aan in de agenda; nog een keer tikken haalt een dag weg. Je kunt inschrijven zodra het pakket compleet is.</p>
+        <div id="pakketten"></div>
+        <div class="teller" id="tellerBlok" hidden>
+          <div class="rij"><span id="teller"></span><button id="bevestig" disabled>Inschrijven</button></div>
+          <div class="rij keuzes" id="gekozenLijst"></div>
+        </div>
+      </div>
+      <p class="klein" id="roosterUitleg">Wie wanneer dienst heeft. Ruilen met een ander lid doe je bij Jouw diensten; het andere lid krijgt een mail en accepteert online.</p>
       <div id="rooster"></div>
-      <p class="legenda klein"><span class="cel weekend"></span> weekend of feestdag, 16:00–21:00 <span class="cel"></span> doordeweeks, 19:00–21:00 <span class="cel eigen"></span> jouw dienst</p>
+      <p class="legenda klein"><span class="cel weekend"></span> weekend of feestdag, 16:00–21:00 <span class="cel"></span> doordeweeks, 19:00–21:00 <span class="cel eigen"></span> jouw dienst <span id="legendaKies" hidden><span class="cel kiesbaar"></span> te kiezen</span></p>
     </section>
 
     <p class="rij" id="voet" hidden>

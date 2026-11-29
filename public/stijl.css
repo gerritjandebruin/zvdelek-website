@@ -18,6 +18,7 @@ button:disabled { background: #9aa7b1; cursor: not-allowed; }
 button.licht { background: var(--blauw-licht); color: var(--blauw); }
 button.gevaar { background: var(--rood); }
 .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#pakketten { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 8px; margin-bottom: 4px; }
 .pakket { display: block; border: 2px solid var(--rand); border-radius: 10px; padding: 10px 12px; margin: 6px 0; cursor: pointer; }
 .pakket:has(input:checked) { border-color: var(--blauw); background: var(--blauw-licht); }
 .teller { position: sticky; top: 0; z-index: 1; background: var(--wit); padding: 10px 0; border-bottom: 1px solid var(--rand); margin-bottom: 8px; }
@@ -54,6 +55,8 @@ button.gevaar { background: var(--rood); }
 .legenda .cel { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--rand); border-radius: 4px; background: var(--wit); }
 .legenda .cel.weekend { background: #eef5fa; border-color: #a9c9e0; }
 .legenda .cel.eigen { background: var(--blauw); }
+.legenda .cel.kiesbaar { border: 2px solid var(--blauw); }
+#legendaKies { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 480px) {
   .agenda .cel { min-height: 54px; padding: 2px 3px; font-size: .68rem; }
   .cel .feest { font-size: .6rem; }

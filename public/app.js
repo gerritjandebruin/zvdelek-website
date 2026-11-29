@@ -32,7 +32,7 @@ let config;
 let gekozen = new Set();
 let vrij = [];
 let rooster = [];
-let roosterMaand, kiesMaand;
+let roosterMaand;
 
 const WEEKDAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 const maandVan = (datum) => datum.slice(0, 7);
@@ -103,16 +103,37 @@ function agenda(houder, maand, zetMaand, vulCel) {
   houder.append(kop, raster);
 }
 
+/**
+ * Teken de agenda. Zonder inschrijving en met een gekozen pakket is het tegelijk de
+ * plek waar je je data aantikt; anders is het alleen het rooster.
+ */
 function tekenRooster() {
   roosterMaand ??= beginMaand();
+  const pakket = $("kiezen").hidden ? null : zoekPakket(pakketId(), config);
+  const telling = telKeuze([...gekozen], config);
+  const vrijeData = new Set(vrij.map((d) => d.datum));
   agenda($("rooster"), roosterMaand, (m) => { roosterMaand = m; tekenRooster(); }, (cel, datum, d) => {
     if (!d) return;
+    cel.title = `${kortDatum(datum)}, ${d.van}–${d.tot}: ${d.naam ?? "nog vrij"}`;
+    if (pakket && vrijeData.has(datum) && pakket[d.soort] > 0) {
+      const knop = document.createElement("button");
+      knop.type = "button";
+      knop.className = "kies";
+      knop.setAttribute("aria-pressed", gekozen.has(datum));
+      knop.setAttribute("aria-label", `${kortDatum(datum)}, ${soortNaam[d.soort]} ${d.van}–${d.tot}`);
+      knop.disabled = !gekozen.has(datum) && telling[d.soort] >= pakket[d.soort];
+      knop.addEventListener("click", () => wisselKeuze(datum));
+      cel.classList.add("kiesbaar");
+      if (gekozen.has(datum)) cel.classList.add("gekozen");
+      cel.append(knop);
+      return;
+    }
+    if (pakket) cel.classList.add("niet");
     if (d.eigen) cel.classList.add("eigen");
     const wie = document.createElement("span");
     wie.className = d.naam ? "wie" : "wie vrij";
     wie.textContent = d.eigen ? "jij" : d.naam ?? "vrij";
     cel.append(wie);
-    cel.title = `${kortDatum(datum)}, ${d.van}–${d.tot}: ${d.naam ?? "nog vrij"}`;
   });
 }
 
@@ -283,40 +304,31 @@ function toonKiezen() {
     input.addEventListener("change", () => { gekozen = new Set(); tekenKalender(); });
     blok.append(label);
   }
-  toon("kiezen");
+  toonKiesmodus(true);
+}
+
+function toonKiesmodus(aan) {
+  toon("kiezen", aan);
+  toon("roosterUitleg", !aan);
+  $("roosterKop").textContent = aan ? "Kies je pakket en je data" : "Rooster";
+  tekenKalender();
+}
+
+function wisselKeuze(datum) {
+  gekozen.has(datum) ? gekozen.delete(datum) : gekozen.add(datum);
+  tekenKalender();
 }
 
 const pakketId = () => document.querySelector("input[name=pakket]:checked")?.value;
 
+/** Werk teller, gekozen data en agenda bij na een keuze. */
 function tekenKalender() {
-  const pakket = zoekPakket(pakketId(), config);
-  toon("kalenderBlok", !!pakket);
+  const pakket = $("kiezen").hidden ? null : zoekPakket(pakketId(), config);
+  toon("tellerBlok", !!pakket);
+  toon("legendaKies", !!pakket);
+  tekenRooster();
   if (!pakket) return;
   const telling = telKeuze([...gekozen], config);
-  const vrijeData = new Set(vrij.map((d) => d.datum));
-  const wissel = (datum) => {
-    gekozen.has(datum) ? gekozen.delete(datum) : gekozen.add(datum);
-    tekenKalender();
-  };
-  kiesMaand ??= maandVan((vrij[0] ?? rooster[0])?.datum ?? config.seizoen.van);
-  agenda($("kalender"), kiesMaand, (m) => { kiesMaand = m; tekenKalender(); }, (cel, datum, d) => {
-    if (!d) return;
-    if (!vrijeData.has(datum) || pakket[d.soort] === 0) {
-      cel.classList.add("niet");
-      if (d.naam) cel.append(Object.assign(document.createElement("span"), { className: "wie", textContent: d.eigen ? "jij" : d.naam }));
-      return;
-    }
-    const knop = document.createElement("button");
-    knop.type = "button";
-    knop.className = "kies";
-    knop.setAttribute("aria-pressed", gekozen.has(datum));
-    knop.setAttribute("aria-label", `${kortDatum(datum)}, ${soortNaam[d.soort]} ${d.van}–${d.tot}`);
-    knop.disabled = !gekozen.has(datum) && telling[d.soort] >= pakket[d.soort];
-    knop.addEventListener("click", () => wissel(datum));
-    if (gekozen.has(datum)) cel.classList.add("gekozen");
-    cel.classList.add("kiesbaar");
-    cel.append(knop);
-  });
 
   const lijst = $("gekozenLijst");
   lijst.innerHTML = "";
@@ -326,7 +338,7 @@ function tekenKalender() {
     chip.className = "chip";
     chip.textContent = `${kortDatum(datum)} ✕`;
     chip.setAttribute("aria-label", `${kortDatum(datum)} weghalen`);
-    chip.addEventListener("click", () => wissel(datum));
+    chip.addEventListener("click", () => wisselKeuze(datum));
     lijst.append(chip);
   }
 
@@ -343,7 +355,7 @@ $("bevestig").addEventListener("click", async () => {
   try {
     const r = await api("/api/boek", { method: "POST", body: { pakket: pakketId(), datums: [...gekozen].sort() } });
     melding(mailMelding(r.mail, "Je bent ingeschreven."));
-    toon("kiezen", false);
+    toonKiesmodus(false);
     await laadRooster();
     toonMijn(await api("/api/ik"));
   } catch (e) {
