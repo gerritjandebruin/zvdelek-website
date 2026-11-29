@@ -416,7 +416,7 @@ async function vraagRuil(env, gebruiker, mijn, jouw, nu, origin) {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, SEIZOEN, mijn, gebruiker.relatie, jouw, ander, gebruiker.email, new Date().toISOString()).run();
   const naam = await relatieNaam(env, ander);
   const mail = await mailRelatie(env, ander, `Ruilverzoek havendienst ${kortDatum(jouw)} - ZV de Lek`,
-    `Hallo ${naam},\n\n${gebruiker.relatienaam} wil graag een dienst met je ruilen:\n\n- jij neemt ${tijdVan(mijn)} over\n- ${gebruiker.relatienaam} neemt jouw dienst van ${tijdVan(jouw)} over\n\nAccepteren of afwijzen doe je op het dienstenrooster: ${origin}\nLog in met je e-mailadres; het verzoek staat bovenaan.\n\nZV de Lek`);
+    `Hallo ${naam},\n\n${gebruiker.relatienaam} wil graag een dienst met je ruilen. ${gebruiker.relatienaam} neemt jouw dienst over op ${tijdVan(jouw)} en jij doet dan de dienst op ${tijdVan(mijn)}.\n\nAccepteren of afwijzen doe je op het dienstenrooster: ${origin}\nLog in met je e-mailadres; het verzoek staat bovenaan.\n\nZV de Lek`);
   return { ok: true, mail };
 }
 
