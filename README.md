@@ -14,13 +14,17 @@ Met deze tool schrijven leden zich in voor de haven- en kantinediensten. Hij ver
   - Ruilen met een ander lid is een verzoek: dat lid krijgt een mail, ziet het verzoek na inloggen bovenaan en accepteert of wijst af. Pas bij accepteren wisselen de diensten, en dan krijgen beide leden hun nieuwe data per mail. Wie het verzoek deed, kan het intrekken.
   - Verandert een van de twee diensten intussen (verplaatst, geannuleerd, al geweest), dan vervalt het verzoek vanzelf.
   - Met een lid zonder mailadres kan niet online geruild worden; die ruil regelt de beheerder.
+- **Mijn gegevens:** een lid ziet en wijzigt zelf zijn naam, adres en mailadressen, en kan een adres toevoegen, bijvoorbeeld van een partner.
+  - Een nieuw of gewijzigd mailadres wordt pas actief na een klik op de bevestigingslink in een mail aan dát adres. Bij een gewijzigd adres krijgt het oude adres een melding.
+  - Wijzigingen gelden direct in de tool. De beheerder krijgt een mail en ziet ze als open punt op de beheerpagina: verwerk ze in `administratie.xlsx` en vink ze daar af. De administratie blijft de bron.
 - Een lid kan zijn hele inschrijving zelf annuleren tot `wijzigenTotDagenVooraf` dagen voor zijn eerste dienst, en daarna opnieuw kiezen. Later gaat dat via `contact`.
 - De beheerder (de adressen in `beheerders`) ziet op `/beheer.html` het rooster met mailadressen. Daar kan hij:
   - het rooster als CSV voor Excel downloaden;
   - een dienst verplaatsen of twee diensten laten ruilen. Dat kan alleen binnen dezelfde soort, zodat het pakket blijft kloppen;
   - een inschrijving annuleren;
   - iemand inschrijven namens een lid, ook een lid zonder mailadres;
-  - zien wie nog niet ingeschreven is.
+  - zien wie nog niet ingeschreven is;
+  - de gegevenswijzigingen van leden afvinken zodra ze in de administratie staan.
 
   Bij elke wijziging krijgt het lid een mail met zijn actuele data.
 
@@ -29,13 +33,13 @@ De onderdelen:
 | Onderdeel | Wat |
 | --- | --- |
 | `seizoen.json` | Het enige bestand dat je per jaar aanpast |
-| `public/` | De pagina's: `index.html` (leden), `beheer.html` (commissie), `regels.js` (pakketregels, ook gebruikt door de server) |
+| `public/` | De pagina's: `index.html` (leden), `beheer.html` (commissie), `regels.js` (pakketregels) en `gegevens.js` (controle van naam, mail en adres); de laatste twee gebruikt ook de server |
 | `src/index.js` | De Cloudflare Worker: inloggen, boeken, beheer |
 | `src/mail.js` | Mail via Microsoft Graph, plus het agendabestand |
 | `migrations/` | Databaseschema (Cloudflare D1) |
 | `scripts/leden-uit-administratie.py` | Maakt `leden.csv` uit `administratie.xlsx` van de penningmeester |
 | `scripts/importeer-leden.js` | Zet `leden.csv` in de database |
-| `test/` | Tests van de pakketregels (`npm test`) |
+| `test/` | Tests van de pakketregels en de gegevenscontrole (`npm test`) |
 
 Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 GB). De mail gaat via de Microsoft 365-tenant van de vereniging.
 
@@ -48,14 +52,15 @@ Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 
    - `feestdagen`: alleen feestdagen binnen het seizoen. Een feestdag door de week telt als weekenddienst;
    - `geenDienst`: dagen zonder dienst, bijvoorbeeld een clubfeest, als `{"2027-06-12": "Clubfeest"}`;
    - zo nodig `pakketten`, `tijden`, `beheerders` en `contact`.
-2. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid of Aspirant die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
+2. Verwerk eerst de open wijzigingen van leden (beheerpagina) in de administratie en vink ze af. Zolang er wijzigingen openstaan, weigert de import, omdat hij ze anders overschrijft; met `--toch` gaat het alsnog.
+3. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid of Aspirant die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben, en het adres van het hoofdcontact. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
 
    ```powershell
    python scripts\leden-uit-administratie.py "C:\Users\gerri\Zeilvereniging de Lek\Zeilvereniging de Lek-Bestuur - Documents\administratie.xlsx" leden.csv
    ```
 
-   Zonder de administratie kan het ook met de hand: een CSV-bestand met de kolommen `relatie;relatienaam;naam;email`, zoals `voorbeeld-leden.csv`. `leden.csv` staat in `.gitignore` omdat er persoonsgegevens in staan; gooi het na de import weg.
-3. Draai:
+   Zonder de administratie kan het ook met de hand: een CSV-bestand met de kolommen `relatie;relatienaam;naam;email;straat;huisnummer;postcode;plaats`, zoals `voorbeeld-leden.csv`. De adreskolommen mogen ontbreken. `leden.csv` staat in `.gitignore` omdat er persoonsgegevens in staan; gooi het na de import weg.
+4. Draai:
 
    ```powershell
    npm test
@@ -69,7 +74,7 @@ Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 
    npm run deploy
    ```
 
-Inschrijvingen van vorige jaren blijven in de database staan; elk seizoen telt los, op basis van `jaar`. Een nieuw lid halverwege het seizoen? Werk de administratie bij en draai stap 2 en de import opnieuw: de ledenlijst wordt vervangen en de inschrijvingen blijven staan.
+Inschrijvingen van vorige jaren blijven in de database staan; elk seizoen telt los, op basis van `jaar`. Een nieuw lid halverwege het seizoen? Werk de administratie bij en draai stap 2, 3 en de import opnieuw: de ledenlijst wordt vervangen en de inschrijvingen blijven staan.
 
 ## Lokaal draaien
 
@@ -127,6 +132,8 @@ Dit doe je één keer, met het Cloudflare-account van de vereniging.
 - **Inloggen met een link per mail in plaats van een wachtwoord.** Daarmee zijn er geen wachtwoorden om te beheren, is één pakket per lid echt af te dwingen en bewijst het lid dat het adres van hem is. De link is binnen het uur herbruikbaar, omdat virusscanners in de mail (zoals Microsoft Defender) links vaak al vóór het lid openen.
 - **Eén pakket per relatie, niet per mailadres.** Anders zouden lid en partner samen twee pakketten kunnen kiezen.
 - **Leden zien namen, geen mailadressen.** Het rooster is alleen zichtbaar na inloggen; mailadressen ziet alleen de beheerder.
+- **Adressen staan ook bij Cloudflare.** Alleen het eigen huishouden en de beheerder zien ze. Dat is nodig om ze te kunnen laten wijzigen; de administratie blijft de bron, en de import vervangt ze elk jaar.
+- **Wijzigingen gelden direct, maar de administratie blijft de bron.** Zo kan een partner meteen inloggen, terwijl nota's, mutaties en de ligplaatsindeling aan de relaties in de Excel blijven hangen.
 - **Alternatieven die zijn afgevallen:**
   - Microsoft Bookings en Forms/Power Automate kunnen de pakketregels niet afdwingen.
   - Google Apps Script met een Sheet zou een Google-account naast Microsoft 365 vragen en is lastiger te testen.

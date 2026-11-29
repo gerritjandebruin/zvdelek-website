@@ -4,7 +4,8 @@ Gebruik: python scripts/leden-uit-administratie.py "<pad>/administratie.xlsx" [l
 
 Neemt elke relatie van het type Lid of Aspirant die bij de start van het seizoen
 (seizoen.van in seizoen.json) nog lid is: 'Tot' leeg of later. Per relatie komen
-alle contactpersonen met een mailadres erin (hoofdcontact en partners). Een
+alle contactpersonen met een mailadres erin (hoofdcontact en partners), met het
+adres van het hoofdcontact (anders van de eerste contactpersoon met een adres). Een
 relatie zonder mailadres komt er ook in, zodat de beheerder namens dat lid kan
 inschrijven. Leest het werkboek alleen; vereist openpyxl.
 """
@@ -27,6 +28,10 @@ def rijen(ws):
         yield dict(zip(kop, r))
 
 
+def tekst(v):
+    return "" if v is None else str(v).strip()
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -44,23 +49,33 @@ def main():
         if r.get("Relatie") and r.get("Type") in TYPES and (tot is None or tot > peildatum):
             relaties[r["Relatie"]] = r.get("Naam") or r["Relatie"]
 
+    contacten = [c for c in rijen(wb["Contacten"]) if c.get("Relatie") in relaties]
+    adres = {}
+    # Hoofdcontacten eerst, zodat hun adres voorgaat.
+    for c in sorted(contacten, key=lambda c: not c.get("Hoofdcontact")):
+        if c["Relatie"] not in adres and c.get("Straat"):
+            adres[c["Relatie"]] = [tekst(c.get(k)) for k in ("Straat", "Huisnummer", "Postcode", "Plaats")]
+
     uit = []
     met_mail = set()
-    for c in rijen(wb["Contacten"]):
-        rel = c.get("Relatie")
-        mail = (c.get("Mail") or "").strip().lower()
-        if rel in relaties and mail:
+    for c in contacten:
+        rel = c["Relatie"]
+        mail = tekst(c.get("Mail")).lower()
+        if mail:
             uit.append((rel, relaties[rel], c.get("Naam") or relaties[rel], mail))
             met_mail.add(rel)
     zonder = sorted(set(relaties) - met_mail)
     uit += [(rel, relaties[rel], relaties[rel], "") for rel in zonder]
-    uit.sort()
+    uit = [r + tuple(adres.get(r[0], ["", "", "", ""])) for r in sorted(uit)]
 
     with doel.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["relatie", "relatienaam", "naam", "email"])
+        w.writerow(["relatie", "relatienaam", "naam", "email", "straat", "huisnummer", "postcode", "plaats"])
         w.writerows(uit)
     print(f"{len(relaties)} relaties, {len(uit) - len(zonder)} adressen -> {doel}")
+    zonder_adres = sorted(set(relaties) - set(adres))
+    if zonder_adres:
+        print(f"Zonder adres: {', '.join(relaties[r] for r in zonder_adres)}")
     if zonder:
         print(f"Zonder mailadres (inschrijven via de beheerder): {', '.join(relaties[r] for r in zonder)}")
 

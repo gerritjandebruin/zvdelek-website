@@ -42,6 +42,32 @@
       <button class="gevaar" id="annuleer" hidden>Inschrijving annuleren</button>
     </section>
 
+    <section id="gegevens" hidden>
+      <details id="gegevensDetails">
+        <summary><h2>Mijn gegevens</h2></summary>
+        <h3>Mailadressen</h3>
+        <p class="klein">Met elk van deze adressen kun je inloggen, en ze krijgen allemaal de mails over jullie diensten.</p>
+        <table class="gegevens"><tbody id="contactLijst"></tbody></table>
+        <div id="wachtLijst"></div>
+        <p><button class="licht" id="partnerKnop" type="button">Mailadres toevoegen, bijvoorbeeld van je partner</button></p>
+        <form id="partnerForm" class="rij" hidden>
+          <input type="text" id="partnerNaam" placeholder="Naam" required autocomplete="off">
+          <input type="email" id="partnerMail" placeholder="naam@voorbeeld.nl" required autocomplete="off">
+          <button type="submit">Toevoegen</button>
+          <button type="button" class="licht" id="partnerAnnuleer">Annuleren</button>
+        </form>
+        <h3>Adres</h3>
+        <form id="adresForm" class="adres">
+          <label class="straat">Straat <input type="text" id="aStraat" required autocomplete="address-line1"></label>
+          <label class="nummer">Huisnummer <input type="text" id="aHuisnummer" required></label>
+          <label class="nummer">Postcode <input type="text" id="aPostcode" required autocomplete="postal-code"></label>
+          <label class="straat">Plaats <input type="text" id="aPlaats" required autocomplete="address-level2"></label>
+          <p><button type="submit">Adres opslaan</button></p>
+        </form>
+        <p class="klein">Wijzigingen gelden direct en gaan ook naar de ledenadministratie van de vereniging.</p>
+      </details>
+    </section>
+
     <section id="dicht" hidden><p id="dichtTekst"></p></section>
 
     <section id="roosterBlok" hidden>

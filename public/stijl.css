@@ -70,6 +70,28 @@ table.diensten { width: auto; margin-bottom: 10px; }
 table.diensten td { padding: 6px 12px 6px 0; white-space: nowrap; }
 table.diensten td:last-child { white-space: normal; }
 table.diensten .ruil select { width: 220px; }
+#gegevens summary { cursor: pointer; }
+#gegevens summary h2 { display: inline; margin: 0; }
+#gegevens h3 { margin: 16px 0 4px; font-size: 1rem; }
+table.gegevens td { padding: 6px 10px 6px 0; vertical-align: middle; }
+table.gegevens td:last-child { white-space: nowrap; }
+table.gegevens input { padding: 6px 8px; max-width: 220px; }
+table.gegevens button, #partnerForm button { padding: 6px 12px; }
+#partnerForm input { max-width: 240px; padding: 6px 8px; }
+form.adres { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+form.adres label { display: flex; flex-direction: column; font-size: .9rem; color: var(--grijs); }
+form.adres label.straat { flex: 1 1 240px; }
+form.adres label.nummer { flex: 0 1 130px; }
+form.adres input { max-width: none; color: var(--tekst); }
+form.adres p { flex-basis: 100%; margin: 4px 0 0; }
+@media (max-width: 480px) {
+  table.gegevens, table.gegevens tbody, table.gegevens tr, table.gegevens td { display: block; }
+  table.gegevens tr { padding: 6px 0; border-bottom: 1px solid var(--rand); }
+  table.gegevens td { border: 0; padding: 2px 0; }
+}
+#wijzigingenBlok table { font-size: .85rem; }
+#wijzigingen td:first-child, #wijzigingen td:nth-child(2) { white-space: nowrap; }
+#wijzigingen button { padding: 4px 10px; font-size: .85rem; }
 .ruil { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .ruil select { width: auto; max-width: 260px; padding: 6px 8px; }
 .ruil button { padding: 6px 12px; }

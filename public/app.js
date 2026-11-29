@@ -1,4 +1,5 @@
 import { controleerKeuze, kortDatum, ruilFout, telKeuze, zoekPakket } from "./regels.js";
+import { controleerAdres, mailFout, naamFout } from "./gegevens.js";
 
 const $ = (id) => document.getElementById(id);
 const toon = (id, aan = true) => { $(id).hidden = !aan; };
@@ -139,10 +140,11 @@ function tekenRooster() {
 
 async function start() {
   config = await api("/api/config");
-  if (new URLSearchParams(location.search).get("fout") === "link") {
-    melding("Deze inloglink is verlopen of ongeldig. Vraag hieronder een nieuwe aan.", "fout");
-    history.replaceState(null, "", "/");
-  }
+  const zoek = new URLSearchParams(location.search);
+  if (zoek.get("fout") === "link") melding("Deze link is verlopen of ongeldig. Vraag een nieuwe aan.", "fout");
+  if (zoek.get("fout") === "adres") melding(`Dat mailadres is inmiddels al in gebruik. Neem contact op met ${config.contact}.`, "fout");
+  if (zoek.get("gegevens") === "bevestigd") melding("Het mailadres is bevestigd en actief. Je bent ermee ingelogd.");
+  if (zoek.size) history.replaceState(null, "", "/");
   for (const [soort, t] of [["Weekend en feestdagen", config.tijden.weekend], ["Doordeweeks", config.tijden.doordeweeks]]) {
     $("tijden").append(Object.assign(document.createElement("li"), { textContent: `${soort}: ${t.van}–${t.tot}` }));
   }
@@ -162,6 +164,7 @@ async function start() {
   toon("beheerLink", ik.beheerder);
   await laadRooster();
   await laadRuil();
+  if (ik.relatie) await laadGegevens(zoek.get("gegevens") === "bevestigd");
 
   if (ik.inschrijving) return toonMijn(ik);
   if (!ik.relatie) return;
@@ -386,6 +389,121 @@ $("loginForm").addEventListener("submit", async (ev) => {
   try {
     const r = await api("/api/login", { method: "POST", body: { email: $("email").value } });
     melding(r.bericht);
+  } catch (e) { melding(e.message, "fout"); }
+});
+
+// ---------- mijn gegevens ----------
+
+async function laadGegevens(openen = false) {
+  const g = await api("/api/gegevens");
+  const tbody = $("contactLijst");
+  tbody.innerHTML = "";
+  for (const c of g.contacten) tbody.append(contactRij(c));
+  const wacht = $("wachtLijst");
+  wacht.innerHTML = "";
+  for (const w of g.wachtend) {
+    const p = document.createElement("p");
+    p.className = "klein";
+    p.textContent = `Wacht op bevestiging: ${w.nieuw_email}` + (w.oud_email ? ` (in plaats van ${w.oud_email})` : ` (${w.naam})`)
+      + ". Klik op de link in de mail aan dat adres.";
+    wacht.append(p);
+  }
+  $("aStraat").value = g.adres.straat;
+  $("aHuisnummer").value = g.adres.huisnummer;
+  $("aPostcode").value = g.adres.postcode;
+  $("aPlaats").value = g.adres.plaats;
+  if (openen) $("gegevensDetails").open = true;
+  toon("gegevens");
+}
+
+function knop(tekst, klasse, actie) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = tekst;
+  if (klasse) b.className = klasse;
+  b.addEventListener("click", actie);
+  return b;
+}
+
+function td(...inhoud) {
+  const el = document.createElement("td");
+  el.append(...inhoud);
+  return el;
+}
+
+function contactRij(c) {
+  const tr = document.createElement("tr");
+  const acties = td(knop("Wijzig", "licht", () => tr.replaceWith(bewerkRij(c))));
+  if (!c.ik) {
+    acties.append(" ", knop("Weghalen", "licht", async () => {
+      if (!confirm(`${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`)) return;
+      try {
+        await api("/api/gegevens/verwijder", { method: "POST", body: { email: c.email } });
+        melding(`${c.email} is weggehaald.`);
+        await laadGegevens();
+      } catch (e) { melding(e.message, "fout"); }
+    }));
+  }
+  tr.append(td(c.naam + (c.ik ? " (jij)" : "")), td(c.email), acties);
+  return tr;
+}
+
+function bewerkRij(c) {
+  const tr = document.createElement("tr");
+  const naam = Object.assign(document.createElement("input"), { type: "text", value: c.naam });
+  const mail = Object.assign(document.createElement("input"), { type: "email", value: c.email });
+  const opslaan = knop("Opslaan", "", async () => {
+    const fout = naamFout(naam.value) ?? mailFout(mail.value);
+    if (fout) return melding(fout, "fout");
+    try {
+      const berichten = [];
+      if (naam.value.trim() !== c.naam) {
+        await api("/api/gegevens/naam", { method: "POST", body: { email: c.email, naam: naam.value } });
+        berichten.push("De naam is gewijzigd.");
+      }
+      if (mail.value.trim().toLowerCase() !== c.email) {
+        const r = await api("/api/gegevens/mail", { method: "POST", body: { oud: c.email, nieuw: mail.value } });
+        berichten.push(r.bericht + ` Tot die tijd blijft ${c.email} werken.`);
+      }
+      melding(berichten.join(" ") || "Er is niets gewijzigd.");
+      await laadGegevens();
+    } catch (e) { melding(e.message, "fout"); }
+  });
+  tr.append(td(naam), td(mail), td(opslaan, " ", knop("Annuleren", "licht", () => tr.replaceWith(contactRij(c)))));
+  return tr;
+}
+
+$("partnerKnop").addEventListener("click", () => {
+  toon("partnerForm");
+  toon("partnerKnop", false);
+  $("partnerNaam").focus();
+});
+
+$("partnerAnnuleer").addEventListener("click", () => {
+  $("partnerForm").reset();
+  toon("partnerForm", false);
+  toon("partnerKnop");
+});
+
+$("partnerForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const r = await api("/api/gegevens/mail", { method: "POST", body: { naam: $("partnerNaam").value, nieuw: $("partnerMail").value } });
+    melding(r.bericht);
+    $("partnerAnnuleer").click();
+    await laadGegevens();
+  } catch (e) { melding(e.message, "fout"); }
+});
+
+$("adresForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const invoer = { straat: $("aStraat").value, huisnummer: $("aHuisnummer").value, postcode: $("aPostcode").value, plaats: $("aPlaats").value };
+  const { fouten } = controleerAdres(invoer);
+  if (fouten.length) return melding(fouten.join(" "), "fout");
+  try {
+    const r = await api("/api/gegevens/adres", { method: "POST", body: invoer });
+    melding(r.ongewijzigd ? "Het adres was al zo." : "Je adres is opgeslagen.");
+    await laadGegevens();
   } catch (e) { melding(e.message, "fout"); }
 });
 

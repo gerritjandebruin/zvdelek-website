@@ -1,6 +1,6 @@
-relatie;relatienaam;naam;email
-R901;Anna Testlid;Anna Testlid;anna@example.com
-R901;Anna Testlid;Arie Testpartner;arie@example.com
-R902;Bert Testlid;Bert Testlid;bert@example.com
-R903;Cora Testlid;Cora Testlid;cora@example.com
-R904;Dirk Zondermail;Dirk Zondermail;
+relatie;relatienaam;naam;email;straat;huisnummer;postcode;plaats
+R901;Anna Testlid;Anna Testlid;anna@example.com;Lekboulevard;1;3433 ZZ;Nieuwegein
+R901;Anna Testlid;Arie Testpartner;arie@example.com;Lekboulevard;1;3433 ZZ;Nieuwegein
+R902;Bert Testlid;Bert Testlid;bert@example.com;Dorpsstraat;12a;3431 AB;Nieuwegein
+R903;Cora Testlid;Cora Testlid;cora@example.com;Oudegracht;100;3511 AX;Utrecht
+R904;Dirk Zondermail;Dirk Zondermail;;Rijnkade;5;3431 CC;Vreeswijk

@@ -9,12 +9,14 @@ import config from "../seizoen.json";
 import {
   controleerKeuze, dienstDagen, kortDatum, magZelfWijzigen, ruilFout, vandaag, zelfdeSoort, zoekPakket,
 } from "../public/regels.js";
+import { adresTekst, controleerAdres, mailFout, naamFout, normaalMail } from "../public/gegevens.js";
 import { dienstenTekst, maakIcs, stuurMail } from "./mail.js";
 
 const SEIZOEN = config.jaar;
 const LINK_MINUTEN = 60;
 const SESSIE_DAGEN = 30;
 const MAX_LINKS_PER_KWARTIER = 3;
+const BEVESTIG_UREN = 48;
 
 class Fout extends Error {
   constructor(status, bericht) { super(bericht); this.status = status; }
@@ -45,6 +47,7 @@ async function route(request, env) {
   if (pad === "/api/login" && methode === "POST") return vraagLinkAan(request, env, url);
   if (pad === "/api/login" && methode === "GET") return logIn(env, url);
   if (pad === "/api/uitloggen" && methode === "POST") return logUit(request, env);
+  if (pad === "/api/gegevens/bevestig" && methode === "GET") return bevestigAdres(env, url);
 
   const gebruiker = await haalGebruiker(request, env);
   if (!gebruiker) throw new Fout(401, "Je bent niet ingelogd.");
@@ -79,6 +82,17 @@ async function route(request, env) {
   }
   const ruil = pad.match(/^\/api\/ruil\/([\w-]+)\/(accepteer|afwijzen|intrekken)$/);
   if (ruil && methode === "POST") return json(await beantwoordRuil(env, gebruiker, ruil[1], ruil[2], nu));
+
+  if (pad === "/api/gegevens" && methode === "GET") return json(await mijnGegevens(env, gebruiker));
+  const gegevens = pad.match(/^\/api\/gegevens\/(adres|naam|mail|verwijder)$/);
+  if (gegevens && methode === "POST") {
+    if (!gebruiker.relatie) throw new Fout(403, "Alleen leden hebben gegevens in de ledenlijst.");
+    const body = await request.json().catch(() => ({}));
+    if (gegevens[1] === "adres") return json(await wijzigAdres(env, gebruiker, body));
+    if (gegevens[1] === "naam") return json(await wijzigNaam(env, gebruiker, body));
+    if (gegevens[1] === "mail") return json(await vraagMailWijziging(env, gebruiker, body, url.origin));
+    return json(await verwijderAdres(env, gebruiker, body));
+  }
 
   if (pad.startsWith("/api/beheer/")) {
     if (!gebruiker.beheerder) throw new Fout(403, "Alleen voor de beheerder.");
@@ -165,13 +179,18 @@ async function logIn(env, url) {
     .bind(await sha256(token), Date.now()).first();
   if (!rij) return Response.redirect(`${url.origin}/?fout=link`, 302);
 
+  return logInEnGa(env, rij.email, "/");
+}
+
+/** Maak een sessie voor dit adres en stuur door naar `naar`. */
+async function logInEnGa(env, email, naar) {
   const sessie = nieuwToken();
   await env.DB.prepare("INSERT INTO sessies (hash, email, verloopt) VALUES (?, ?, ?)")
-    .bind(await sha256(sessie), rij.email, Date.now() + SESSIE_DAGEN * 86400000).run();
+    .bind(await sha256(sessie), email, Date.now() + SESSIE_DAGEN * 86400000).run();
   return new Response(null, {
     status: 302,
     headers: {
-      Location: "/",
+      Location: naar,
       "Set-Cookie": `sessie=${sessie}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSIE_DAGEN * 86400}`,
     },
   });
@@ -437,14 +456,182 @@ async function beantwoordRuil(env, gebruiker, id, actie, nu) {
   return { ok: true, mail: mails.find((m) => m !== "verstuurd") ?? "verstuurd" };
 }
 
+// ---------- eigen gegevens ----------
+// Wijzigingen gelden direct in de tool; de beheerder krijgt ze als open punt om
+// in de administratie te verwerken. Een nieuw mailadres wordt pas actief na een
+// klik op de link in een mail aan dat adres.
+
+const schoneNaam = (v) => String(v ?? "").trim().replace(/\s+/g, " ");
+
+async function mijnGegevens(env, gebruiker) {
+  if (!gebruiker.relatie) throw new Fout(404, "Je staat niet als lid in de ledenlijst.");
+  const rel = await env.DB.prepare("SELECT relatie, naam, straat, huisnummer, postcode, plaats FROM relaties WHERE relatie = ?")
+    .bind(gebruiker.relatie).first();
+  const { results: contacten } = await env.DB.prepare("SELECT email, naam FROM leden WHERE relatie = ? ORDER BY naam")
+    .bind(gebruiker.relatie).all();
+  const { results: wachtend } = await env.DB.prepare(
+    "SELECT nieuw_email, oud_email, naam FROM adresbevestigingen WHERE relatie = ? AND verloopt > ? AND toegepast IS NULL ORDER BY verloopt")
+    .bind(gebruiker.relatie, Date.now()).all();
+  const actief = new Set(contacten.map((c) => c.email));
+  return {
+    relatie: rel.relatie,
+    relatienaam: rel.naam,
+    adres: { straat: rel.straat ?? "", huisnummer: rel.huisnummer ?? "", postcode: rel.postcode ?? "", plaats: rel.plaats ?? "" },
+    contacten: contacten.map((c) => ({ ...c, ik: c.email === gebruiker.email })),
+    wachtend: wachtend.filter((w) => !actief.has(w.nieuw_email)),
+  };
+}
+
+async function meldWijziging(env, relatie, door, wat, oud, nieuw) {
+  await env.DB.prepare("INSERT INTO wijzigingen (id, relatie, door, wat, oud, nieuw, aangemaakt) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), relatie, door, wat, oud ?? null, nieuw ?? null, new Date().toISOString()).run();
+  const naam = await relatieNaam(env, relatie);
+  try {
+    await stuurMail(env, {
+      aan: config.beheerders,
+      onderwerp: `Ledengegevens gewijzigd: ${naam} (${relatie})`,
+      tekst: `${door} heeft via het dienstenrooster de gegevens van ${naam} (${relatie}) gewijzigd.\n\n${wat}\nWas: ${oud || "(leeg)"}\nNu:  ${nieuw || "(leeg)"}\n\nDe wijziging geldt al in het dienstenrooster. Verwerk hem in de administratie en vink hem af op de beheerpagina; zolang hij openstaat, weigert de ledenimport.`,
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function wijzigAdres(env, gebruiker, body) {
+  const { adres, fouten } = controleerAdres(body);
+  if (fouten.length) throw new Fout(400, fouten.join(" "));
+  const oud = await env.DB.prepare("SELECT straat, huisnummer, postcode, plaats FROM relaties WHERE relatie = ?")
+    .bind(gebruiker.relatie).first();
+  if (adresTekst(oud) === adresTekst(adres)) return { ok: true, ongewijzigd: true };
+  await env.DB.prepare("UPDATE relaties SET straat = ?, huisnummer = ?, postcode = ?, plaats = ? WHERE relatie = ?")
+    .bind(adres.straat, adres.huisnummer, adres.postcode, adres.plaats, gebruiker.relatie).run();
+  await meldWijziging(env, gebruiker.relatie, gebruiker.email, "Adres", adresTekst(oud), adresTekst(adres));
+  return { ok: true };
+}
+
+/** Een contactpersoon van de eigen relatie; anders 404. */
+async function contactVan(env, gebruiker, email) {
+  const c = await env.DB.prepare("SELECT email, naam FROM leden WHERE email = ? AND relatie = ?")
+    .bind(normaalMail(email), gebruiker.relatie).first();
+  if (!c) throw new Fout(404, "Dat adres hoort niet bij jouw lidmaatschap.");
+  return c;
+}
+
+async function wijzigNaam(env, gebruiker, body) {
+  const fout = naamFout(body.naam);
+  if (fout) throw new Fout(400, fout);
+  const c = await contactVan(env, gebruiker, body.email);
+  const naam = schoneNaam(body.naam);
+  if (naam === c.naam) return { ok: true, ongewijzigd: true };
+  await env.DB.prepare("UPDATE leden SET naam = ? WHERE email = ?").bind(naam, c.email).run();
+  await meldWijziging(env, gebruiker.relatie, gebruiker.email, `Naam van ${c.email}`, c.naam, naam);
+  return { ok: true };
+}
+
+/** Nieuw adres toevoegen (zonder `oud`) of een adres vervangen; stuurt een bevestigingslink. */
+async function vraagMailWijziging(env, gebruiker, body, origin) {
+  const fout = mailFout(body.nieuw);
+  if (fout) throw new Fout(400, fout);
+  const nieuw = normaalMail(body.nieuw);
+  const oud = body.oud ? await contactVan(env, gebruiker, body.oud) : null;
+  const naam = oud ? oud.naam : schoneNaam(body.naam);
+  const nf = naamFout(naam);
+  if (nf) throw new Fout(400, nf);
+  const bestaand = await env.DB.prepare("SELECT relatie FROM leden WHERE email = ?").bind(nieuw).first();
+  if (bestaand?.relatie === gebruiker.relatie) throw new Fout(409, "Dat adres staat al bij jouw lidmaatschap.");
+  if (bestaand || isBeheerder(nieuw)) throw new Fout(409, `Dat adres is al in gebruik. Neem contact op met ${config.contact}.`);
+
+  const tijd = Date.now();
+  await env.DB.prepare("DELETE FROM adresbevestigingen WHERE verloopt < ?").bind(tijd).run();
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM adresbevestigingen WHERE relatie = ? AND verloopt > ? AND toegepast IS NULL")
+    .bind(gebruiker.relatie, tijd + (BEVESTIG_UREN * 60 - 15) * 60000).first("n");
+  if (recent >= MAX_LINKS_PER_KWARTIER) {
+    throw new Fout(429, "Je hebt net al een paar bevestigingsmails aangevraagd. Probeer het over een kwartier opnieuw.");
+  }
+
+  const token = nieuwToken();
+  await env.DB.prepare(
+    "INSERT INTO adresbevestigingen (hash, relatie, oud_email, nieuw_email, naam, door, verloopt) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(await sha256(token), gebruiker.relatie, oud?.email ?? null, nieuw, naam, gebruiker.email, tijd + BEVESTIG_UREN * 3600000).run();
+  await stuurMail(env, {
+    aan: [nieuw],
+    onderwerp: "Bevestig je mailadres - dienstenrooster ZV de Lek",
+    tekst: `Hallo ${naam},\n\n${gebruiker.naam} heeft dit adres opgegeven voor het dienstenrooster van ZV de Lek (lid ${gebruiker.relatienaam}). Klik op de link om het te bevestigen; daarna kun je met dit adres inloggen. De link werkt ${BEVESTIG_UREN} uur.\n\n${origin}/api/gegevens/bevestig?token=${token}\n\nKlopt dit niet? Dan kun je deze mail negeren.\n\nZV de Lek`,
+  });
+  return { ok: true, bericht: `We hebben een bevestigingslink gestuurd naar ${nieuw}. Het adres wordt actief zodra die link is aangeklikt.` };
+}
+
+async function bevestigAdres(env, url) {
+  // Net als de inloglink herbruikbaar tot hij verloopt, omdat virusscanners links
+  // al vóór de ontvanger openen. Na de eerste klik logt hij alleen nog in, en alleen
+  // zolang het adres nog bij dit lid hoort (anders zou een oude link een weggehaald
+  // adres terugzetten).
+  const token = url.searchParams.get("token") ?? "";
+  const b = await env.DB.prepare("SELECT * FROM adresbevestigingen WHERE hash = ? AND verloopt > ?")
+    .bind(await sha256(token), Date.now()).first();
+  if (!b) return Response.redirect(`${url.origin}/?fout=link`, 302);
+
+  const huidig = await env.DB.prepare("SELECT relatie FROM leden WHERE email = ?").bind(b.nieuw_email).first();
+  if (b.toegepast) {
+    return huidig?.relatie === b.relatie
+      ? logInEnGa(env, b.nieuw_email, "/?gegevens=bevestigd")
+      : Response.redirect(`${url.origin}/?fout=link`, 302);
+  }
+  if (huidig || isBeheerder(b.nieuw_email)) return Response.redirect(`${url.origin}/?fout=adres`, 302);
+  const markeer = env.DB.prepare("UPDATE adresbevestigingen SET toegepast = ? WHERE hash = ?").bind(new Date().toISOString(), b.hash);
+
+  if (b.oud_email) {
+    const r = await env.DB.batch([
+      env.DB.prepare("UPDATE leden SET email = ? WHERE email = ? AND relatie = ?").bind(b.nieuw_email, b.oud_email, b.relatie),
+      env.DB.prepare("UPDATE sessies SET email = ? WHERE email = ? AND EXISTS (SELECT 1 FROM leden WHERE email = ?)")
+        .bind(b.nieuw_email, b.oud_email, b.nieuw_email),
+      env.DB.prepare("DELETE FROM inloglinks WHERE email = ?").bind(b.oud_email),
+      markeer,
+    ]);
+    if (r[0].meta.changes !== 1) return Response.redirect(`${url.origin}/?fout=link`, 302);
+    await meldWijziging(env, b.relatie, b.door, `Mailadres van ${b.naam}`, b.oud_email, b.nieuw_email);
+    try {
+      await stuurMail(env, {
+        aan: [b.oud_email],
+        onderwerp: "Je mailadres is gewijzigd - dienstenrooster ZV de Lek",
+        tekst: `Hallo ${b.naam},\n\nJe mailadres voor het dienstenrooster van ZV de Lek is gewijzigd in ${b.nieuw_email}. Met dit adres kun je niet meer inloggen.\n\nWas dit niet de bedoeling? Mail dan ${config.contact}.\n\nZV de Lek`,
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  } else {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO leden (email, naam, relatie) VALUES (?, ?, ?)").bind(b.nieuw_email, b.naam, b.relatie),
+      markeer,
+    ]);
+    await meldWijziging(env, b.relatie, b.door, "Mailadres toegevoegd", "", `${b.naam} <${b.nieuw_email}>`);
+  }
+  return logInEnGa(env, b.nieuw_email, "/?gegevens=bevestigd");
+}
+
+async function verwijderAdres(env, gebruiker, body) {
+  const c = await contactVan(env, gebruiker, body.email);
+  if (c.email === gebruiker.email) {
+    throw new Fout(400, "Je eigen adres kun je niet weghalen. Wijzig het, of laat iemand anders van jouw lidmaatschap het weghalen.");
+  }
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM leden WHERE email = ?").bind(c.email),
+    env.DB.prepare("DELETE FROM sessies WHERE email = ?").bind(c.email),
+    env.DB.prepare("DELETE FROM inloglinks WHERE email = ?").bind(c.email),
+  ]);
+  await meldWijziging(env, gebruiker.relatie, gebruiker.email, "Mailadres weggehaald", `${c.naam} <${c.email}>`, "");
+  return { ok: true };
+}
+
 // ---------- beheer ----------
 
 async function overzicht(env) {
   const { results } = await env.DB.prepare(
-    `SELECT d.datum, d.relatie, i.naam, i.pakket, i.door,
+    `SELECT d.datum, d.relatie, i.naam, i.pakket, i.door, r.straat, r.huisnummer, r.postcode, r.plaats,
        (SELECT group_concat(email, ', ') FROM leden l WHERE l.relatie = d.relatie) AS emails
      FROM diensten d
      LEFT JOIN inschrijvingen i ON i.seizoen = d.seizoen AND i.relatie = d.relatie
+     LEFT JOIN relaties r ON r.relatie = d.relatie
      WHERE d.seizoen = ?`).bind(SEIZOEN).all();
   const geboekt = new Map(results.map((r) => [r.datum, r]));
   const diensten = dienstDagen(config).map((d) => ({ ...d, ...(geboekt.get(d.datum) ?? {}) }));
@@ -463,13 +650,27 @@ function csvVeld(v) {
 
 async function beheer(request, env, actie, methode, nu, gebruiker) {
   if (actie === "overzicht" && methode === "GET") return json(await overzicht(env));
+  if (actie === "wijzigingen" && methode === "GET") {
+    const { results } = await env.DB.prepare(
+      `SELECT w.id, w.relatie, r.naam AS relatienaam, w.door, w.wat, w.oud, w.nieuw, w.aangemaakt
+       FROM wijzigingen w LEFT JOIN relaties r ON r.relatie = w.relatie
+       WHERE w.verwerkt IS NULL ORDER BY w.aangemaakt`).all();
+    return json(results);
+  }
+  const verwerkt = actie.match(/^wijzigingen\/([\w-]+)\/verwerkt$/);
+  if (verwerkt && methode === "POST") {
+    const r = await env.DB.prepare("UPDATE wijzigingen SET verwerkt = ? WHERE id = ? AND verwerkt IS NULL")
+      .bind(new Date().toISOString(), verwerkt[1]).run();
+    if (r.meta.changes !== 1) throw new Fout(404, "Die wijziging staat niet (meer) open.");
+    return json({ ok: true });
+  }
 
   if (actie === "export.csv" && methode === "GET") {
     const { diensten } = await overzicht(env);
-    const rijen = [["Datum", "Dag", "Soort", "Van", "Tot", "Feestdag", "Naam", "Relatie", "E-mail", "Pakket"]];
+    const rijen = [["Datum", "Dag", "Soort", "Van", "Tot", "Feestdag", "Naam", "Relatie", "E-mail", "Adres", "Pakket"]];
     for (const d of diensten) {
       rijen.push([d.datum, kortDatum(d.datum).split(" ")[0], d.soort === "weekend" ? "weekend/feestdag" : "doordeweeks",
-        d.van, d.tot, d.feestdag ?? "", d.naam ?? "", d.relatie ?? "", d.emails ?? "", d.pakket ?? ""]);
+        d.van, d.tot, d.feestdag ?? "", d.naam ?? "", d.relatie ?? "", d.emails ?? "", adresTekst(d), d.pakket ?? ""]);
     }
     // Puntkomma en BOM: dan opent Nederlandse Excel het direct goed.
     const csv = "﻿" + rijen.map((r) => r.map(csvVeld).join(";")).join("\r\n") + "\r\n";

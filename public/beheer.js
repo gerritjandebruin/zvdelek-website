@@ -36,11 +36,43 @@ function optie(select, waarde, tekst) {
 
 let overzicht;
 
+async function laadWijzigingen() {
+  const lijst = await api("/api/beheer/wijzigingen");
+  const tbody = $("wijzigingen");
+  tbody.innerHTML = "";
+  for (const w of lijst) {
+    const tr = document.createElement("tr");
+    cel(tr, kortDatum(w.aangemaakt.slice(0, 10)).replace(/^\S+ /, ""));
+    cel(tr, w.relatienaam ?? w.relatie);
+    tr.lastChild.title = w.relatie;
+    cel(tr, w.wat);
+    cel(tr, w.oud);
+    cel(tr, w.nieuw);
+    cel(tr, w.door);
+    const td = document.createElement("td");
+    const b = document.createElement("button");
+    b.className = "licht";
+    b.textContent = "Verwerkt";
+    b.addEventListener("click", async () => {
+      try {
+        await api(`/api/beheer/wijzigingen/${w.id}/verwerkt`, {});
+        await laadWijzigingen();
+      } catch (e) { melding(e.message, "fout"); }
+    });
+    td.append(b);
+    tr.append(td);
+    tbody.append(tr);
+  }
+  $("wijzigingenBlok").hidden = lijst.length === 0;
+}
+
 async function laad() {
   const config = await api("/api/config");
   overzicht = await api("/api/beheer/overzicht");
   const geboekt = overzicht.diensten.filter((d) => d.relatie);
   $("stand").textContent = `${geboekt.length} van ${overzicht.diensten.length} diensten geboekt in ${overzicht.seizoen}; ${overzicht.nietIngeschreven.length} leden nog niet ingeschreven.`;
+
+  await laadWijzigingen();
 
   const tbody = $("rooster");
   tbody.innerHTML = "";
