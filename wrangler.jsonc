@@ -36,9 +36,8 @@
         {
           "binding": "DB",
           "database_name": "zvdelek-diensten-demo",
-          // Vul in na `npx wrangler d1 create zvdelek-diensten-demo`. Moet lokaal
-          // afwijken van de hoofd-database, anders delen ze dezelfde lokale opslag.
-          "database_id": "00000000-0000-0000-0000-00000000de00",
+          // Aangemaakt met `npx wrangler d1 create zvdelek-diensten-demo`.
+          "database_id": "53e79785-3e1e-423f-8fcc-73f689380165",
           "migrations_dir": "migrations"
         }
       ],
