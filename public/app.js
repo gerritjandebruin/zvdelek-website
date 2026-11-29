@@ -1,5 +1,5 @@
 import { controleerKeuze, kortDatum, ruilFout, telKeuze, zoekPakket } from "./regels.js";
-import { controleerAdres, mailFout, naamFout } from "./gegevens.js";
+import { adresTekst, controleerAdres, mailFout, naamFout } from "./gegevens.js";
 
 const $ = (id) => document.getElementById(id);
 const toon = (id, aan = true) => { $(id).hidden = !aan; };
@@ -408,13 +408,28 @@ async function laadGegevens(openen = false) {
       + ". Klik op de link in de mail aan dat adres.";
     wacht.append(p);
   }
-  $("aStraat").value = g.adres.straat;
-  $("aHuisnummer").value = g.adres.huisnummer;
-  $("aPostcode").value = g.adres.postcode;
-  $("aPlaats").value = g.adres.plaats;
+  huidigAdres = g.adres;
+  $("adresTekst").textContent = adresTekst(g.adres) || "Nog geen adres bekend.";
+  toonAdresForm(false);
   if (openen) $("gegevensDetails").open = true;
   toon("gegevens");
 }
+
+let huidigAdres = {};
+
+function toonAdresForm(aan) {
+  toon("adresForm", aan);
+  toon("adresRegel", !aan);
+  if (!aan) return;
+  $("aStraat").value = huidigAdres.straat ?? "";
+  $("aHuisnummer").value = huidigAdres.huisnummer ?? "";
+  $("aPostcode").value = huidigAdres.postcode ?? "";
+  $("aPlaats").value = huidigAdres.plaats ?? "";
+  $("aStraat").focus();
+}
+
+$("adresWijzig").addEventListener("click", () => toonAdresForm(true));
+$("adresAnnuleer").addEventListener("click", () => toonAdresForm(false));
 
 function knop(tekst, klasse, actie) {
   const b = document.createElement("button");

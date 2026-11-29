@@ -42,6 +42,22 @@
       <button class="gevaar" id="annuleer" hidden>Inschrijving annuleren</button>
     </section>
 
+    <section id="dicht" hidden><p id="dichtTekst"></p></section>
+
+    <section id="roosterBlok" hidden>
+      <h2 id="roosterKop">Rooster</h2>
+      <div id="kiezen" hidden>
+        <p class="klein">Kies een pakket en tik daarna je data aan in de agenda; nog een keer tikken haalt een dag weg. Je kunt inschrijven zodra het pakket compleet is.</p>
+        <div id="pakketten"></div>
+        <div class="teller" id="tellerBlok" hidden>
+          <div class="rij"><span id="teller"></span><button id="bevestig" disabled>Inschrijven</button></div>
+          <div class="rij keuzes" id="gekozenLijst"></div>
+        </div>
+      </div>
+      <div id="rooster"></div>
+      <p class="legenda klein"><span class="cel weekend"></span> weekend of feestdag, 16:00–21:00 <span class="cel"></span> doordeweeks, 19:00–21:00 <span class="cel eigen"></span> jouw dienst <span id="legendaKies" hidden><span class="cel kiesbaar"></span> te kiezen</span></p>
+    </section>
+
     <section id="gegevens" hidden>
       <details id="gegevensDetails">
         <summary><h2>Mijn gegevens</h2></summary>
@@ -57,31 +73,16 @@
           <button type="button" class="licht" id="partnerAnnuleer">Annuleren</button>
         </form>
         <h3>Adres</h3>
-        <form id="adresForm" class="adres">
+        <p class="rij" id="adresRegel"><span id="adresTekst"></span><button type="button" class="licht" id="adresWijzig">Wijzig</button></p>
+        <form id="adresForm" class="adres" hidden>
           <label class="straat">Straat <input type="text" id="aStraat" required autocomplete="address-line1"></label>
           <label class="nummer">Huisnummer <input type="text" id="aHuisnummer" required></label>
           <label class="nummer">Postcode <input type="text" id="aPostcode" required autocomplete="postal-code"></label>
           <label class="straat">Plaats <input type="text" id="aPlaats" required autocomplete="address-level2"></label>
-          <p><button type="submit">Adres opslaan</button></p>
+          <p class="rij"><button type="submit">Opslaan</button><button type="button" class="licht" id="adresAnnuleer">Annuleren</button></p>
         </form>
         <p class="klein">Wijzigingen gelden direct en gaan ook naar de ledenadministratie van de vereniging.</p>
       </details>
-    </section>
-
-    <section id="dicht" hidden><p id="dichtTekst"></p></section>
-
-    <section id="roosterBlok" hidden>
-      <h2 id="roosterKop">Rooster</h2>
-      <div id="kiezen" hidden>
-        <p class="klein">Kies een pakket en tik daarna je data aan in de agenda; nog een keer tikken haalt een dag weg. Je kunt inschrijven zodra het pakket compleet is.</p>
-        <div id="pakketten"></div>
-        <div class="teller" id="tellerBlok" hidden>
-          <div class="rij"><span id="teller"></span><button id="bevestig" disabled>Inschrijven</button></div>
-          <div class="rij keuzes" id="gekozenLijst"></div>
-        </div>
-      </div>
-      <div id="rooster"></div>
-      <p class="legenda klein"><span class="cel weekend"></span> weekend of feestdag, 16:00–21:00 <span class="cel"></span> doordeweeks, 19:00–21:00 <span class="cel eigen"></span> jouw dienst <span id="legendaKies" hidden><span class="cel kiesbaar"></span> te kiezen</span></p>
     </section>
 
     <p class="rij" id="voet" hidden>
