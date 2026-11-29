@@ -133,7 +133,7 @@ const isBeheerder = (email) => config.beheerders.map(normaal).includes(email);
 
 async function zoekLid(env, email) {
   return env.DB.prepare(
-    `SELECT l.email, l.naam, l.relatie, r.naam AS relatienaam
+    `SELECT l.email, l.naam, l.relatie, r.naam AS relatienaam, r.type
      FROM leden l JOIN relaties r ON r.relatie = l.relatie WHERE l.email = ?`).bind(email).first();
 }
 
@@ -215,6 +215,7 @@ async function haalGebruiker(request, env) {
     naam: lid?.naam ?? rij.email,
     relatie: lid?.relatie ?? null,
     relatienaam: lid?.relatienaam ?? null,
+    type: lid?.type ?? null,
     beheerder,
   };
 }
@@ -640,7 +641,8 @@ async function overzicht(env) {
   const { results: zonder } = await env.DB.prepare(
     `SELECT r.relatie, r.naam, (SELECT COUNT(*) FROM leden l WHERE l.relatie = r.relatie) AS adressen
      FROM relaties r
-     WHERE NOT EXISTS (SELECT 1 FROM inschrijvingen i WHERE i.seizoen = ? AND i.relatie = r.relatie)
+     WHERE COALESCE(r.type, '') != 'Begunstiger'
+       AND NOT EXISTS (SELECT 1 FROM inschrijvingen i WHERE i.seizoen = ? AND i.relatie = r.relatie)
      ORDER BY r.naam`).bind(SEIZOEN).all();
   return { seizoen: SEIZOEN, diensten, nietIngeschreven: zonder };
 }

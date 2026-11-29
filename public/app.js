@@ -166,6 +166,7 @@ async function start() {
   await laadRuil();
   if (ik.relatie) await laadGegevens(zoek.get("gegevens") === "bevestigd");
 
+  toon("begunstigerUitleg", ik.type === "Begunstiger");
   if (ik.inschrijving) return toonMijn(ik);
   if (!ik.relatie) return;
   if (config.vandaag < config.inschrijvingOpen) {
@@ -418,7 +419,7 @@ async function laadGegevens(openen = false) {
     li.append(label, uit);
     tel.append(li);
   }
-  $("lidType").textContent = g.type || "Onbekend";
+  $("lidType").textContent = typeNaam(g.type);
   const schepen = $("schepenLijst");
   schepen.innerHTML = "";
   for (const s of g.schepen.length ? g.schepen : ["Geen boot bekend."]) {
@@ -426,7 +427,7 @@ async function laadGegevens(openen = false) {
   }
   const wie = `${g.relatienaam} (${g.relatie})`;
   $("typeMeld").href = mailtoLink(`Lidmaatschap klopt niet: ${wie}`,
-    `Volgens het dienstenrooster is mijn lidmaatschap: ${g.type || "onbekend"}.\n\nDat klopt niet, het moet zijn: `);
+    `Volgens het dienstenrooster is mijn lidmaatschap: ${typeNaam(g.type).toLowerCase()}.\n\nDat klopt niet, het moet zijn: `);
   $("schepenMeld").href = mailtoLink(`Boot of ligplaats klopt niet: ${wie}`,
     `Volgens het dienstenrooster:\n${(g.schepen.length ? g.schepen : ["geen boot bekend"]).map((s) => `- ${s}`).join("\n")}\n\nDat klopt niet, het moet zijn: `);
   huidigAdres = g.adres;
@@ -437,6 +438,9 @@ async function laadGegevens(openen = false) {
 }
 
 let huidigAdres = {};
+
+const TYPENAMEN = { Lid: "Lid met ligplaats" };
+const typeNaam = (type) => TYPENAMEN[type] ?? (type || "Onbekend");
 
 const mailtoLink = (onderwerp, tekst) =>
   `mailto:${config.ledenadministratie}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`;

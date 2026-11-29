@@ -24,7 +24,7 @@ Met deze tool schrijven leden zich in voor de haven- en kantinediensten. Hij ver
   - een dienst verplaatsen of twee diensten laten ruilen. Dat kan alleen binnen dezelfde soort, zodat het pakket blijft kloppen;
   - een inschrijving annuleren;
   - iemand inschrijven namens een lid, ook een lid zonder mailadres;
-  - zien wie nog niet ingeschreven is;
+  - zien wie nog niet ingeschreven is. Begunstigers staan daar niet bij: zij mogen een pakket kiezen, maar hoeven niet;
   - de gegevenswijzigingen van leden afvinken zodra ze in de administratie staan.
 
   Bij elke wijziging krijgt het lid een mail met zijn actuele data.
@@ -54,7 +54,7 @@ Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 
    - `geenDienst`: dagen zonder dienst, bijvoorbeeld een clubfeest, als `{"2027-06-12": "Clubfeest"}`;
    - zo nodig `pakketten`, `tijden`, `beheerders`, `contact` (vragen over diensten) en `ledenadministratie` (fouten in lidmaatschap of ligplaats).
 2. Verwerk eerst de open wijzigingen van leden (beheerpagina) in de administratie en vink ze af. Zolang er wijzigingen openstaan, weigert de import, omdat hij ze anders overschrijft; met `--toch` gaat het alsnog.
-3. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid of Aspirant die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben, het adres van het hoofdcontact, de telefoonnummers, het type lidmaatschap en de schepen uit het tabblad Schepen. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
+3. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid, Aspirant of Begunstiger die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben, het adres van het hoofdcontact, de telefoonnummers, het type lidmaatschap en de schepen uit het tabblad Schepen. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
 
    ```powershell
    python scripts\leden-uit-administratie.py "C:\Users\gerri\Zeilvereniging de Lek\Zeilvereniging de Lek-Bestuur - Documents\administratie.xlsx" leden.csv

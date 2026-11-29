@@ -2,7 +2,7 @@
 
 Gebruik: python scripts/leden-uit-administratie.py "<pad>/administratie.xlsx" [leden.csv]
 
-Neemt elke relatie van het type Lid of Aspirant die bij de start van het seizoen
+Neemt elke relatie van het type Lid, Aspirant of Begunstiger die bij de start van het seizoen
 (seizoen.van in seizoen.json) nog lid is: 'Tot' leeg of later. Per relatie komen
 alle contactpersonen met een mailadres erin (hoofdcontact en partners), met het
 adres van het hoofdcontact (anders van de eerste contactpersoon met een adres),
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import openpyxl
 
-TYPES = {"Lid", "Aspirant"}
+TYPES = {"Lid", "Aspirant", "Begunstiger"}  # begunstigers mogen diensten draaien, hoeven niet
 
 
 def rijen(ws):
