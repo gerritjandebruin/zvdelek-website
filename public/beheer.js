@@ -129,8 +129,10 @@ async function laadWijzigingen() {
     cel(tr, mailLink(w.door));
     const td = document.createElement("td");
     const b = document.createElement("button");
-    b.className = "licht";
-    b.textContent = "Verwerkt";
+    b.className = "licht icoon";
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    b.setAttribute("aria-label", "Verwerkt in de administratie");
+    b.title = "Verwerkt in de administratie";
     b.addEventListener("click", async () => {
       try {
         await api(`/api/beheer/wijzigingen/${w.id}/verwerkt`, {});
