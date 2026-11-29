@@ -42,6 +42,14 @@ function mailLink(adressen, tekst = adressen) {
   return Object.assign(document.createElement("a"), { href: `mailto:${adressen.replace(/\s+/g, "")}`, textContent: tekst });
 }
 
+/** Kleine knop met een envelop die een mail opent. */
+function mailKnop(adressen, label) {
+  const a = Object.assign(document.createElement("a"), { className: "knop licht icoon", href: `mailto:${adressen.replace(/\s+/g, "")}`, title: label });
+  a.setAttribute("aria-label", label);
+  a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+  return a;
+}
+
 let config;
 let overzicht;
 let roosterMaand;
@@ -87,7 +95,7 @@ function tekenZonder() {
   $("zonderBlok").hidden = zonder.length === 0;
   $("zonder").replaceChildren(...zonder.map((l) => {
     const li = document.createElement("li");
-    li.append(`${l.naam} (${l.relatie}) `, l.emails ? mailLink(l.emails, "mail") : Object.assign(document.createElement("span"), { className: "klein", textContent: "geen mailadres" }));
+    li.append(`${l.naam} (${l.relatie}) `, l.emails ? mailKnop(l.emails, `Mail ${l.naam}`) : Object.assign(document.createElement("span"), { className: "klein", textContent: "geen mailadres" }));
     return li;
   }));
   const alle = zonder.flatMap((l) => (l.emails ? l.emails.split(/,\s*/) : []));
@@ -146,6 +154,7 @@ function tekenRooster() {
       if (!d) return;
       cel.title = `${kortDatum(datum)}, ${d.van}–${d.tot}` + (d.relatie ? `: ${d.naam} (${d.relatie}), pakket ${d.pakket}` : ": vrij");
       const wie = Object.assign(document.createElement("span"), { className: d.relatie ? "wie" : "wie vrij" });
+      if (!d.relatie) cel.classList.add("vrij");
       wie.append(d.relatie ? mailLink(d.emails, d.naam) : "vrij");
       cel.append(wie);
     });

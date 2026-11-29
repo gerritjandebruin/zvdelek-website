@@ -43,7 +43,9 @@ ul.pakketuitleg li { margin: 4px 0; }
 .cel .nr { display: block; font-weight: 600; font-size: .85rem; }
 .cel .feest { display: block; font-size: .68rem; color: var(--blauw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cel .wie { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.cel .wie.vrij { color: var(--groen); font-style: italic; }
+.cel .wie.vrij { display: inline-block; margin-top: 2px; padding: 0 7px; border-radius: 999px; background: #d9f0e0; color: var(--groen); font-weight: 600; }
+.agenda .cel.vrij:not(.voorbij) { border: 1px dashed var(--groen); }
+.cel.voorbij .wie.vrij { background: none; font-weight: 400; color: inherit; }
 .cel.weekend { background: #eef5fa; border-color: #a9c9e0; }
 .cel.eigen { background: var(--blauw); border-color: var(--blauw); color: var(--wit); }
 .cel.eigen .feest { color: var(--wit); }
@@ -63,6 +65,7 @@ ul.pakketuitleg li { margin: 4px 0; }
 .legenda .cel { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--rand); border-radius: 4px; background: var(--wit); }
 .legenda .cel.weekend { background: #eef5fa; border-color: #a9c9e0; }
 .legenda .cel.eigen { background: var(--blauw); }
+.legenda .cel.vrij { border: 1px dashed var(--groen); background: #d9f0e0; }
 .legenda .cel.kiesbaar { border: 2px solid var(--blauw); }
 #legendaKies { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 480px) {
@@ -94,6 +97,9 @@ table.diensten .ruil select { width: 220px; }
 .acties { display: flex; gap: 6px; flex: none; }
 .acties button, .acties a.knop { padding: 8px 12px; }
 .acties:empty { display: none; }
+a.knop.icoon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; vertical-align: middle; }
+a.knop.icoon svg { width: 16px; height: 16px; }
+ul.zonder li { margin: 3px 0; }
 button.icoon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; }
 button.icoon svg { width: 20px; height: 20px; }
 .acties button.icoon { padding: 0; }

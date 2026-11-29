@@ -65,6 +65,7 @@ function tekenRooster() {
     if (d.eigen) cel.classList.add("eigen");
     const wie = document.createElement("span");
     wie.className = d.naam ? "wie" : "wie vrij";
+    if (!d.naam) cel.classList.add("vrij");
     wie.textContent = d.eigen ? "jij" : d.naam ?? "vrij";
     cel.append(wie);
   });
