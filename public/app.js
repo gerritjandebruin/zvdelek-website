@@ -1,5 +1,5 @@
 import { controleerKeuze, kortDatum, ruilFout, telKeuze, zoekPakket } from "./regels.js";
-import { adresTekst, controleerAdres, mailFout, naamFout } from "./gegevens.js";
+import { controleerAdres, mailFout, naamFout } from "./gegevens.js";
 
 const $ = (id) => document.getElementById(id);
 const toon = (id, aan = true) => { $(id).hidden = !aan; };
@@ -395,58 +395,47 @@ $("loginForm").addEventListener("submit", async (ev) => {
 });
 
 // ---------- mijn gegevens ----------
+// Alles staat als readonly-veld; Wijzig maakt dezelfde velden bewerkbaar.
 
 async function laadGegevens(openen = false) {
   const g = await api("/api/gegevens");
-  const tbody = $("contactLijst");
-  tbody.innerHTML = "";
-  for (const c of g.contacten) tbody.append(contactRij(c));
-  const wacht = $("wachtLijst");
-  wacht.innerHTML = "";
-  for (const w of g.wachtend) {
-    const p = document.createElement("p");
-    p.className = "klein";
-    p.textContent = `Wacht op bevestiging: ${w.nieuw_email}` + (w.oud_email ? ` (in plaats van ${w.oud_email})` : ` (${w.naam})`)
-      + ". Klik op de link in de mail aan dat adres.";
-    wacht.append(p);
-  }
-  const tel = $("telefoonLijst");
-  tel.innerHTML = "";
-  for (const c of g.contacten) {
-    // Alleen ter inzage: <output> zegt dat het een waarde is, geen invoerveld.
-    const li = document.createElement("li");
-    const label = Object.assign(document.createElement("span"), { className: "label-tel", textContent: c.naam });
-    const uit = Object.assign(document.createElement("output"), { textContent: c.telefoon || "geen nummer bekend" });
-    li.append(label, uit);
-    tel.append(li);
-  }
-  $("lidType").replaceChildren(badge(typeNaam(g.type), "licht"));
-  const schepen = $("schepenLijst");
-  schepen.innerHTML = "";
-  if (!g.schepen.length) schepen.append(Object.assign(document.createElement("li"), { textContent: "Geen boot bekend." }));
-  for (const s of g.schepen) {
-    // "Bootnaam: ligplaats B07", "Bootnaam: op de wachtlijst" of "Bootnaam: buiten de haven"
-    const [boot, waar = ""] = s.split(/: (?=[^:]*$)/);
-    const plek = waar.match(/^ligplaats (.+)$/);
-    const li = document.createElement("li");
-    li.append(boot, " ", plek ? badge(plek[1])
-      : waar === "op de wachtlijst" ? badge("wachtlijst", "oranje")
-      : badge(waar || "onbekend", "grijs"));
-    schepen.append(li);
-  }
+
+  $("contactLijst").replaceChildren(...g.contacten.map(contactRij));
+  $("wachtLijst").replaceChildren(...g.wachtend.map((w) => Object.assign(document.createElement("p"), {
+    className: "klein",
+    textContent: `Wacht op bevestiging: ${w.nieuw_email}` + (w.oud_email ? ` (in plaats van ${w.oud_email})` : ` (${w.naam})`)
+      + ". Klik op de link in de mail aan dat adres.",
+  })));
+
+  $("telefoonLijst").replaceChildren(...g.contacten.map((c) =>
+    veldrij(veld(c.naam, c.telefoon || "geen nummer bekend", { type: "tel" })[0])));
+
+  $("adresVelden").replaceChildren(adresRij(g.adres));
+
   const wie = `${g.relatienaam} (${g.relatie})`;
-  $("typeMeld").href = mailtoLink(`Lidmaatschap klopt niet: ${wie}`,
-    `Volgens het dienstenrooster is mijn lidmaatschap: ${typeNaam(g.type).toLowerCase()}.\n\nDat klopt niet, het moet zijn: `);
-  $("schepenMeld").href = mailtoLink(`Boot of ligplaats klopt niet: ${wie}`,
+  $("lidVelden").replaceChildren(veldrij(
+    veld("Soort lidmaatschap", typeNaam(g.type))[0],
+    acties(meldKnop(`Lidmaatschap klopt niet: ${wie}`,
+      `Volgens het dienstenrooster is mijn lidmaatschap: ${typeNaam(g.type).toLowerCase()}.\n\nDat klopt niet, het moet zijn: `)),
+  ));
+
+  // "Bootnaam: ligplaats B07", "Bootnaam: op de wachtlijst" of "Bootnaam: buiten de haven"
+  const schepen = g.schepen.map((s) => {
+    const [boot, waar = ""] = s.split(/: (?=[^:]*$)/);
+    return { boot, plek: waar.match(/^ligplaats (.+)$/)?.[1] ?? (waar === "op de wachtlijst" ? "wachtlijst" : waar) };
+  });
+  if (!schepen.length) schepen.push({ boot: "geen boot bekend", plek: "" });
+  const schipMeld = meldKnop(`Boot of ligplaats klopt niet: ${wie}`,
     `Volgens het dienstenrooster:\n${(g.schepen.length ? g.schepen : ["geen boot bekend"]).map((s) => `- ${s}`).join("\n")}\n\nDat klopt niet, het moet zijn: `);
-  huidigAdres = g.adres;
-  $("adresTekst").textContent = adresTekst(g.adres) || "Nog geen adres bekend.";
-  toonAdresForm(false);
+  $("schepenVelden").replaceChildren(...schepen.map((s, i) => veldrij(
+    veld("Boot", s.boot)[0],
+    veld("Ligplaats", s.plek, { breed: "smal" })[0],
+    acties(i === 0 ? schipMeld : null),
+  )));
+
   if (openen) $("gegevensDetails").open = true;
   toon("gegevens");
 }
-
-let huidigAdres = {};
 
 const TYPENAMEN = { Lid: "Lid met ligplaats" };
 const typeNaam = (type) => TYPENAMEN[type] ?? (type || "Onbekend");
@@ -459,19 +448,9 @@ function badge(tekst, soort = "") {
 const mailtoLink = (onderwerp, tekst) =>
   `mailto:${config.ledenadministratie}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`;
 
-function toonAdresForm(aan) {
-  toon("adresForm", aan);
-  toon("adresRegel", !aan);
-  if (!aan) return;
-  $("aStraat").value = huidigAdres.straat ?? "";
-  $("aHuisnummer").value = huidigAdres.huisnummer ?? "";
-  $("aPostcode").value = huidigAdres.postcode ?? "";
-  $("aPlaats").value = huidigAdres.plaats ?? "";
-  $("aStraat").focus();
+function meldKnop(onderwerp, tekst) {
+  return Object.assign(document.createElement("a"), { className: "knop licht", href: mailtoLink(onderwerp, tekst), textContent: "Klopt niet" });
 }
-
-$("adresWijzig").addEventListener("click", () => toonAdresForm(true));
-$("adresAnnuleer").addEventListener("click", () => toonAdresForm(false));
 
 function knop(tekst, klasse, actie) {
   const b = document.createElement("button");
@@ -482,52 +461,102 @@ function knop(tekst, klasse, actie) {
   return b;
 }
 
-function td(...inhoud) {
-  const el = document.createElement("td");
-  el.append(...inhoud);
-  return el;
+/** Een gelabeld veld, standaard readonly. Geeft [label, input]. */
+function veld(label, waarde, { type = "text", breed = "", autocomplete = "off" } = {}) {
+  const l = document.createElement("label");
+  l.className = `veld ${breed}`.trim();
+  const input = Object.assign(document.createElement("input"), { type, value: waarde ?? "", readOnly: true, autocomplete });
+  l.append(label, input);
+  return [l, input];
 }
 
-function contactRij(c) {
-  const tr = document.createElement("tr");
-  const acties = td(knop("Wijzig", "licht", () => tr.replaceWith(bewerkRij(c))));
-  if (!c.ik) {
-    acties.append(" ", knop("Weghalen", "licht", async () => {
-      if (!confirm(`${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`)) return;
-      try {
-        await api("/api/gegevens/verwijder", { method: "POST", body: { email: c.email } });
-        melding(`${c.email} is weggehaald.`);
-        await laadGegevens();
-      } catch (e) { melding(e.message, "fout"); }
-    }));
-  }
-  tr.append(td(c.naam + (c.ik ? " (jij)" : "")), td(c.email), acties);
-  return tr;
+function veldrij(...delen) {
+  const div = document.createElement("div");
+  div.className = "veldrij";
+  div.append(...delen);
+  return div;
 }
 
-function bewerkRij(c) {
-  const tr = document.createElement("tr");
-  const naam = Object.assign(document.createElement("input"), { type: "text", value: c.naam });
-  const mail = Object.assign(document.createElement("input"), { type: "email", value: c.email });
+function acties(...knoppen) {
+  const span = document.createElement("span");
+  span.className = "acties";
+  span.append(...knoppen.filter(Boolean));
+  return span;
+}
+
+/**
+ * Wijzig-knoppen voor een groep velden: Wijzig maakt ze bewerkbaar, Annuleren zet
+ * de oude waarden terug, Opslaan roept `bewaar` aan. Extra knoppen (Weghalen)
+ * verdwijnen tijdens het bewerken.
+ */
+function bewerkKnoppen(inputs, bewaar, ...extra) {
+  const oud = inputs.map((i) => i.value);
+  const zet = (aan) => {
+    for (const i of inputs) i.readOnly = !aan;
+    wijzig.hidden = aan;
+    for (const e of extra) e.hidden = aan;
+    opslaan.hidden = annuleer.hidden = !aan;
+    if (aan) inputs[0].focus();
+  };
+  const wijzig = knop("Wijzig", "licht", () => zet(true));
   const opslaan = knop("Opslaan", "", async () => {
-    const fout = naamFout(naam.value) ?? mailFout(mail.value);
-    if (fout) return melding(fout, "fout");
     try {
-      const berichten = [];
-      if (naam.value.trim() !== c.naam) {
-        await api("/api/gegevens/naam", { method: "POST", body: { email: c.email, naam: naam.value } });
-        berichten.push("De naam is gewijzigd.");
-      }
-      if (mail.value.trim().toLowerCase() !== c.email) {
-        const r = await api("/api/gegevens/mail", { method: "POST", body: { oud: c.email, nieuw: mail.value } });
-        berichten.push(r.bericht + ` Tot die tijd blijft ${c.email} werken.`);
-      }
-      melding(berichten.join(" ") || "Er is niets gewijzigd.");
+      await bewaar();
       await laadGegevens();
     } catch (e) { melding(e.message, "fout"); }
   });
-  tr.append(td(naam), td(mail), td(opslaan, " ", knop("Annuleren", "licht", () => tr.replaceWith(contactRij(c)))));
-  return tr;
+  const annuleer = knop("Annuleren", "licht", () => {
+    inputs.forEach((i, n) => { i.value = oud[n]; });
+    zet(false);
+  });
+  zet(false);
+  return acties(wijzig, ...extra, opslaan, annuleer);
+}
+
+function contactRij(c) {
+  const [lNaam, naam] = veld(c.ik ? "Naam (jij)" : "Naam", c.naam);
+  const [lMail, mail] = veld("E-mail", c.email, { type: "email" });
+  const weg = c.ik ? null : knop("Weghalen", "licht", async () => {
+    if (!confirm(`${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`)) return;
+    try {
+      await api("/api/gegevens/verwijder", { method: "POST", body: { email: c.email } });
+      melding(`${c.email} is weggehaald.`);
+      await laadGegevens();
+    } catch (e) { melding(e.message, "fout"); }
+  });
+  const knoppen = bewerkKnoppen([naam, mail], async () => {
+    const fout = naamFout(naam.value) ?? mailFout(mail.value);
+    if (fout) throw new Error(fout);
+    const berichten = [];
+    if (naam.value.trim() !== c.naam) {
+      await api("/api/gegevens/naam", { method: "POST", body: { email: c.email, naam: naam.value } });
+      berichten.push("De naam is gewijzigd.");
+    }
+    if (mail.value.trim().toLowerCase() !== c.email) {
+      const r = await api("/api/gegevens/mail", { method: "POST", body: { oud: c.email, nieuw: mail.value } });
+      berichten.push(r.bericht + ` Tot die tijd blijft ${c.email} werken.`);
+    }
+    melding(berichten.join(" ") || "Er is niets gewijzigd.");
+  }, ...(weg ? [weg] : []));
+  return veldrij(lNaam, lMail, knoppen);
+}
+
+function adresRij(adres) {
+  const velden = [
+    veld("Straat", adres.straat, { autocomplete: "address-line1" }),
+    veld("Huisnummer", adres.huisnummer, { breed: "smal" }),
+    veld("Postcode", adres.postcode, { breed: "smal", autocomplete: "postal-code" }),
+    veld("Plaats", adres.plaats, { autocomplete: "address-level2" }),
+  ];
+  const [straat, huisnummer, postcode, plaats] = velden.map(([, i]) => i);
+  const knoppen = bewerkKnoppen([straat, huisnummer, postcode, plaats], async () => {
+    const invoer = { straat: straat.value, huisnummer: huisnummer.value, postcode: postcode.value, plaats: plaats.value };
+    const { fouten } = controleerAdres(invoer);
+    if (fouten.length) throw new Error(fouten.join(" "));
+    const r = await api("/api/gegevens/adres", { method: "POST", body: invoer });
+    melding(r.ongewijzigd ? "Het adres was al zo." : "Je adres is opgeslagen.");
+  });
+  return veldrij(...velden.map(([l]) => l), knoppen);
 }
 
 $("partnerKnop").addEventListener("click", () => {
@@ -548,18 +577,6 @@ $("partnerForm").addEventListener("submit", async (ev) => {
     const r = await api("/api/gegevens/mail", { method: "POST", body: { naam: $("partnerNaam").value, nieuw: $("partnerMail").value } });
     melding(r.bericht);
     $("partnerAnnuleer").click();
-    await laadGegevens();
-  } catch (e) { melding(e.message, "fout"); }
-});
-
-$("adresForm").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const invoer = { straat: $("aStraat").value, huisnummer: $("aHuisnummer").value, postcode: $("aPostcode").value, plaats: $("aPlaats").value };
-  const { fouten } = controleerAdres(invoer);
-  if (fouten.length) return melding(fouten.join(" "), "fout");
-  try {
-    const r = await api("/api/gegevens/adres", { method: "POST", body: invoer });
-    melding(r.ongewijzigd ? "Het adres was al zo." : "Je adres is opgeslagen.");
     await laadGegevens();
   } catch (e) { melding(e.message, "fout"); }
 });
