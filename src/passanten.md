@@ -11,7 +11,7 @@ De haven ligt centraal aan de Lek, met aansluiting op het Merwedekanaal en het A
 
 ## Aanmelden en havenmeester
 
-We hebben een beperkt aantal passantenplaatsen, maar daarom bent u niet minder welkom! Reserveren kan niet; bel tijdens de havendienst om te vragen of er nog plek is.
+We hebben een beperkt aantal passantenplaatsen, maar daarom bent u niet minder welkom! Reserveren kan niet; kom gewoon langs of bel tijdens de havendiensttijden om te weten of er nog plek is.
 
 Onze havenmeester is aanwezig tijdens de havendienst. {% include "havendienst.njk" %}
 
