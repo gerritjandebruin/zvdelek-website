@@ -10,7 +10,7 @@ uitklap:
   - titel: Schone, goede sanitaire voorzieningen
     tekst: Ons clubhuis heeft schone en goede sanitaire voorzieningen. Als gast kunt u gratis gebruikmaken van de toiletten en douches.
   - titel: Winkels en de oude kern van Vreeswijk op loopafstand
-    tekst: Vlak achter de jachthaven ligt winkelcentrum Hoog Zandveld, met onder meer een Kwalitaria-snackbar, een Action en een grote Albert Heijn. Ook de historische kern van Vreeswijk is op loopafstand, met een ijssalon en gezellige restaurants, zoals een pizzeria aan de oude havenkom. En natuurlijk is voor schippers de Museumwerf ook interessant en op loopafstand.
+    tekst: Vlak achter de jachthaven ligt winkelcentrum Hoog Zandveld, met onder meer een Kwalitaria-snackbar, een Action en een grote Albert Heijn. Ook de historische kern van Vreeswijk is op loopafstand, met een ijssalon en gezellige restaurants, zoals een pizzeria aan de oude havenkom. En natuurlijk ook interessant om te bezoeken is de Museumwerf, welke ook op loopafstand is.
   - titel: Lid worden?
     tekst: Jachthaven ZV de Lek is een gezellige vereniging met plaats voor zo'n 50 boten. We doen alles samen en verwachten dus ook inzet van onze leden bij haven- en kantinediensten en op de havenwerkdagen. Op dit moment is onze haven helemaal bezet, maar u kunt zich op de wachtlijst laten plaatsen voor het geval er een plek vrijkomt. Interesse? Kijk bij <a href="/contact/#vaste-ligplaats">Contact</a>.
 ---
