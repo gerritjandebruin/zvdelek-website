@@ -515,6 +515,7 @@ function contactRij(c) {
   const [lMail, mail] = veld("E-mail", c.email, { type: "email" });
   // Telefoon blijft altijd readonly: die wijzigt het lid in Socie.
   const [lTel] = veld("Telefoon", c.telefoon || "onbekend", { type: "tel", breed: "tel" });
+  lTel.title = "Je telefoonnummer wijzig je in Socie.";
   const weg = c.ik ? null : knop("Weghalen", "licht", async () => {
     if (!confirm(`${c.email} weghalen? Met dit adres kan dan niet meer worden ingelogd.`)) return;
     try {
