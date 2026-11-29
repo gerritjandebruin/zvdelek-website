@@ -78,6 +78,7 @@ table.gegevens td:last-child { white-space: nowrap; }
 table.gegevens input { padding: 6px 8px; max-width: 220px; }
 table.gegevens button, #partnerForm button, #adresRegel button { padding: 6px 12px; }
 #adresRegel { gap: 16px; }
+#partnerKnop { margin-top: 12px; }
 #partnerForm input { max-width: 240px; padding: 6px 8px; }
 form.adres { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 form.adres label { display: flex; flex-direction: column; font-size: .9rem; color: var(--grijs); }
