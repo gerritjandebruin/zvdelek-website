@@ -411,16 +411,10 @@ async function laadGegevens(openen = false) {
   const tel = $("telefoonLijst");
   tel.innerHTML = "";
   for (const c of g.contacten) {
-    // Alleen ter inzage: <output> zegt dat het een waarde is, geen invoerveld; tel: maakt hem belbaar.
+    // Alleen ter inzage: <output> zegt dat het een waarde is, geen invoerveld.
     const li = document.createElement("li");
     const label = Object.assign(document.createElement("span"), { className: "label-tel", textContent: c.naam });
-    const uit = document.createElement("output");
-    const nummers = (c.telefoon ?? "").split(",").map((n) => n.trim()).filter(Boolean);
-    if (!nummers.length) uit.append("geen nummer bekend");
-    nummers.forEach((n, i) => {
-      if (i) uit.append(", ");
-      uit.append(Object.assign(document.createElement("a"), { href: `tel:${n.replace(/[^\d+]/g, "")}`, textContent: n }));
-    });
+    const uit = Object.assign(document.createElement("output"), { textContent: c.telefoon || "geen nummer bekend" });
     li.append(label, uit);
     tel.append(li);
   }
