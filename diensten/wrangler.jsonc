@@ -1,0 +1,54 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zvdelek-diensten",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zvdelek-diensten",
+      // Vul in na `npx wrangler d1 create zvdelek-diensten` (zie README).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Microsoft 365: app-registratie met Mail.Send, beperkt tot MAIL_AFZENDER.
+    // Het secret zet je met `npx wrangler secret put GRAPH_CLIENT_SECRET`.
+    "GRAPH_TENANT_ID": "",
+    "GRAPH_CLIENT_ID": "",
+    "MAIL_AFZENDER": "diensten@zvdelek.nl"
+  },
+  "env": {
+    // Demo met verzonnen leden, los van de echte database. Inloggen gaat zonder
+    // mail en er worden geen mails verstuurd. Zie README, "Demo".
+    "demo": {
+      "name": "zvdelek-diensten-demo",
+      "assets": {
+        "directory": "./public",
+        "run_worker_first": ["/api/*"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "zvdelek-diensten-demo",
+          // Aangemaakt met `npx wrangler d1 create zvdelek-diensten-demo`.
+          "database_id": "53e79785-3e1e-423f-8fcc-73f689380165",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "vars": {
+        "DEMO": "1",
+        // Vaste datum waarop de inschrijving open is en het seizoen nog moet beginnen.
+        "TEST_VANDAAG": "2027-02-15",
+        "GRAPH_TENANT_ID": "",
+        "GRAPH_CLIENT_ID": "",
+        "MAIL_AFZENDER": "diensten@zvdelek.nl"
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Havendiensten ZV de Lek</title>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="/favicon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="stijl.css">
+</head>
+<body>
+  <header>
+    <h1>Havendiensten ZV de Lek</h1>
+    <div class="wie" id="wie"></div>
+  </header>
+  <main>
+    <div id="melding"></div>
+
+    <section id="login" hidden>
+      <h2>Inloggen</h2>
+      <p>Vul het e-mailadres in waarmee je bij de vereniging bekend bent. Je krijgt een mail met een inloglink.</p>
+      <div id="demoLogin" class="rij" hidden>
+        <select id="demoAccount"></select>
+        <button type="button" id="demoInloggen">Inloggen</button>
+      </div>
+      <form id="loginForm" class="rij">
+        <input type="email" id="email" required placeholder="naam@voorbeeld.nl" autocomplete="email">
+        <button type="submit">Stuur inloglink</button>
+      </form>
+    </section>
+
+    <section id="uitleg" hidden>
+      <h2>Zo werkt het</h2>
+      <p id="uitlegTekst"></p>
+      <ul class="pakketuitleg" id="pakketUitleg"></ul>
+      <p id="uitlegTekst2"></p>
+      <ul class="tijden" id="tijden"></ul>
+    </section>
+
+    <section id="ruilBlok" hidden>
+      <h2>Ruilverzoeken</h2>
+      <div id="ruilLijst"></div>
+    </section>
+
+    <section id="mijn" hidden>
+      <h2>Jouw diensten</h2>
+      <p id="mijnPakket"></p>
+      <table class="diensten"><tbody id="mijnLijst"></tbody></table>
+      <p class="klein" id="wijzigUitleg"></p>
+      <button class="gevaar klein" id="annuleer" hidden>Inschrijving annuleren</button>
+    </section>
+
+    <section id="dicht" hidden><p id="dichtTekst"></p></section>
+
+    <section id="roosterBlok" hidden>
+      <h2 id="roosterKop">Rooster</h2>
+      <div id="kiezen" hidden>
+        <p class="melding ok" id="begunstigerUitleg" hidden>Als begunstiger hoef je geen diensten te draaien. Wil je de vereniging toch helpen, dan kun je hieronder een pakket kiezen.</p>
+        <p class="klein">Kies een pakket en tik daarna je data aan in de agenda; nog een keer tikken haalt een dag weg. Je kunt inschrijven zodra het pakket compleet is.</p>
+        <div id="pakketten"></div>
+        <div class="teller" id="tellerBlok" hidden>
+          <div class="rij"><span id="teller"></span><button id="bevestig" class="klein" disabled>Inschrijven</button></div>
+          <div class="rij keuzes" id="gekozenLijst"></div>
+        </div>
+      </div>
+      <div id="rooster"></div>
+      <p class="legenda klein"><span class="cel weekend"></span> weekend of feestdag, 16:00–21:00 <span class="cel"></span> doordeweeks, 19:00–21:00 <span class="cel eigen"></span> jouw dienst <span class="cel vrij"></span> vrij <span id="legendaKies" hidden><span class="cel kiesbaar"></span> te kiezen</span></p>
+    </section>
+
+    <section id="gegevens" hidden>
+      <details id="gegevensDetails">
+        <summary><h2>Mijn gegevens</h2></summary>
+        <h3>Contactgegevens</h3>
+        <p class="klein">Met elk van deze mailadressen kun je inloggen, en ze krijgen allemaal de mails over jullie diensten. Je telefoonnummer wijzig je in Socie.</p>
+        <div id="contactLijst"></div>
+        <div id="wachtLijst"></div>
+        <p><button class="licht klein" id="partnerKnop" type="button">+ Mailadres toevoegen</button></p>
+        <form id="partnerForm" class="veldrij" hidden>
+          <label class="veld">Naam <input type="text" id="partnerNaam" required autocomplete="off"></label>
+          <label class="veld">E-mail <input type="email" id="partnerMail" required autocomplete="off" placeholder="naam@voorbeeld.nl"></label>
+          <span class="acties"><button type="submit" class="icoon" aria-label="Toevoegen" title="Toevoegen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button type="button" class="icoon licht" id="partnerAnnuleer" aria-label="Annuleren" title="Annuleren"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+        </form>
+        <h3>Adres</h3>
+        <div id="adresVelden"></div>
+        <h3>Lidmaatschap</h3>
+        <div id="lidVelden"></div>
+        <h3>Boot en ligplaats</h3>
+        <div id="schepenVelden"></div>
+      </details>
+    </section>
+
+    <p class="rij" id="voet" hidden>
+      <a href="beheer.html" id="beheerLink" hidden>Beheer</a>
+      <button class="licht" id="uitloggen">Uitloggen</button>
+    </p>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

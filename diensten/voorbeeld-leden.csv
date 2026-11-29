@@ -1,0 +1,7 @@
+relatie;relatienaam;naam;email;telefoon;straat;huisnummer;postcode;plaats;type;schepen
+R901;Anna Testlid;Anna Testlid;anna@example.com;06 11111111;Lekboulevard;1;3433 ZZ;Nieuwegein;Lid;Zeemeeuw: ligplaats B07
+R901;Anna Testlid;Arie Testpartner;arie@example.com;06 22222222;Lekboulevard;1;3433 ZZ;Nieuwegein;Lid;Zeemeeuw: ligplaats B07
+R902;Bert Testlid;Bert Testlid;bert@example.com;030 1234567, 06 33333333;Dorpsstraat;12a;3431 AB;Nieuwegein;Lid;Waterhoen: ligplaats C02; Bijbootje: op de wachtlijst
+R903;Cora Testlid;Cora Testlid;cora@example.com;;Oudegracht;100;3511 AX;Utrecht;Aspirant;
+R904;Dirk Zondermail;Dirk Zondermail;;;Rijnkade;5;3431 CC;Vreeswijk;Lid;Ouwe Dirk: ligplaats A12
+R905;Eva Begunstiger;Eva Begunstiger;eva@example.com;06 55555555;Kade;7;3431 DD;Nieuwegein;Begunstiger;
