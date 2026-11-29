@@ -66,8 +66,10 @@ button.gevaar { background: var(--rood); }
 .melding.ok { background: #e5f4ea; color: var(--groen); }
 .melding.fout { background: #fbe9e7; color: var(--rood); }
 ul.tijden { margin: 0; padding-left: 20px; }
-ul.diensten { padding-left: 20px; }
-ul.diensten li { margin-bottom: 8px; }
+table.diensten { width: auto; margin-bottom: 10px; }
+table.diensten td { padding: 6px 12px 6px 0; white-space: nowrap; }
+table.diensten td:last-child { white-space: normal; }
+table.diensten .ruil select { width: 220px; }
 .ruil { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .ruil select { width: auto; max-width: 260px; padding: 6px 8px; }
 .ruil button { padding: 6px 12px; }

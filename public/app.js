@@ -188,13 +188,15 @@ function mailMelding(mail, basis) {
 function toonMijn(ik) {
   const pakket = zoekPakket(ik.inschrijving.pakket, config);
   $("mijnPakket").textContent = `Pakket ${pakket.id}: ${pakket.naam}.`;
-  const ul = $("mijnLijst");
-  ul.innerHTML = "";
+  const tbody = $("mijnLijst");
+  tbody.innerHTML = "";
   for (const d of ik.inschrijving.diensten) {
-    const li = document.createElement("li");
-    li.append(`${kortDatum(d.datum)}, ${d.van}–${d.tot}${d.feestdag ? ` (${d.feestdag})` : ""} `);
-    if (d.datum > config.vandaag) li.append(ruilKeuze(d.datum));
-    ul.append(li);
+    const tr = document.createElement("tr");
+    const cel = (inhoud) => { const td = document.createElement("td"); td.append(inhoud); tr.append(td); };
+    cel(kortDatum(d.datum) + (d.feestdag ? ` (${d.feestdag})` : ""));
+    cel(`${d.van}–${d.tot}`);
+    cel(d.datum > config.vandaag ? ruilKeuze(d.datum) : "");
+    tbody.append(tr);
   }
   $("wijzigUitleg").textContent = "Kun je een keer niet? Verplaats je dienst naar een vrije datum of vraag een ander lid om te ruilen; dat kan tot de dag zelf, binnen dezelfde soort dienst. "
     + (ik.magWijzigen
