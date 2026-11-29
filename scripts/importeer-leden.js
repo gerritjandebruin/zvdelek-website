@@ -5,7 +5,10 @@
 //   relatienaam naam in het rooster (optioneel, standaard naam)
 //   naam        naam van deze contactpersoon
 //   email       mag leeg zijn: dan kan de beheerder namens dit lid inschrijven
+//   telefoon    van deze contactpersoon (optioneel, alleen ter inzage)
 //   straat, huisnummer, postcode, plaats   adres van de relatie (optioneel)
+//   type        soort lidmaatschap, zoals Lid of Aspirant (optioneel)
+//   schepen     schepen met ligplaats of wachtlijst, als tekst (optioneel)
 // Meerdere regels met dezelfde relatie zijn hoofdcontact en partner(s).
 // Relaties en ledenlijst worden in hun geheel vervangen; inschrijvingen blijven staan.
 //
@@ -50,8 +53,9 @@ const scheiding = regels[0].includes(";") ? ";" : ",";
 const kop = regels[0].split(scheiding).map((k) => k.trim().toLowerCase().replace(/^"|"$/g, ""));
 const kolom = (...namen) => kop.findIndex((k) => namen.includes(k));
 const iRelatie = kolom("relatie"), iRelatienaam = kolom("relatienaam"), iNaam = kolom("naam"), iEmail = kolom("email", "e-mail");
-const ADRES = ["straat", "huisnummer", "postcode", "plaats"];
+const ADRES = ["straat", "huisnummer", "postcode", "plaats", "type", "schepen"];
 const iAdres = ADRES.map((k) => kolom(k));
+const iTelefoon = kolom("telefoon");
 if (iNaam < 0 || iEmail < 0) {
   console.error(`Kolommen 'naam' en 'email' niet gevonden in de kopregel: ${regels[0]}`);
   process.exit(1);
@@ -73,7 +77,7 @@ for (const r of regels.slice(1)) {
   }
   if (email.includes("@")) {
     if (leden.has(email)) console.warn(`Dubbel adres, eerste regel telt: ${email}`);
-    else leden.set(email, { naam, relatie });
+    else leden.set(email, { naam, relatie, telefoon: (iTelefoon >= 0 && v[iTelefoon]) || null });
   } else {
     console.warn(`Geen e-mail: ${naam} (${relatie}); inschrijven kan alleen via de beheerder.`);
   }
@@ -85,7 +89,7 @@ const sql = [
   "DELETE FROM relaties;",
   ...[...relaties].map(([r, { naam, adres }]) =>
     `INSERT INTO relaties (relatie, naam, ${ADRES.join(", ")}) VALUES (${[r, naam, ...adres].map(q).join(", ")});`),
-  ...[...leden].map(([e, l]) => `INSERT INTO leden (email, naam, relatie) VALUES (${q(e)}, ${q(l.naam)}, ${q(l.relatie)});`),
+  ...[...leden].map(([e, l]) => `INSERT INTO leden (email, naam, relatie, telefoon) VALUES (${[e, l.naam, l.relatie, l.telefoon].map(q).join(", ")});`),
 ].join("\n");
 const map = mkdtempSync(join(tmpdir(), "leden-"));
 const sqlBestand = join(map, "leden.sql");

@@ -5,7 +5,9 @@ Gebruik: python scripts/leden-uit-administratie.py "<pad>/administratie.xlsx" [l
 Neemt elke relatie van het type Lid of Aspirant die bij de start van het seizoen
 (seizoen.van in seizoen.json) nog lid is: 'Tot' leeg of later. Per relatie komen
 alle contactpersonen met een mailadres erin (hoofdcontact en partners), met het
-adres van het hoofdcontact (anders van de eerste contactpersoon met een adres). Een
+adres van het hoofdcontact (anders van de eerste contactpersoon met een adres),
+het telefoonnummer per contactpersoon, het type lidmaatschap en de schepen met hun
+ligplaats of wachtlijststatus (tabblad Schepen). Een
 relatie zonder mailadres komt er ook in, zodat de beheerder namens dat lid kan
 inschrijven. Leest het werkboek alleen; vereist openpyxl.
 """
@@ -42,12 +44,30 @@ def main():
 
     wb = openpyxl.load_workbook(bron, read_only=True, data_only=True)
     relaties = {}
+    types = {}
     for r in rijen(wb["Relaties"]):
         tot = r.get("Tot")
         if isinstance(tot, dt.datetime):
             tot = tot.date()
         if r.get("Relatie") and r.get("Type") in TYPES and (tot is None or tot > peildatum):
             relaties[r["Relatie"]] = r.get("Naam") or r["Relatie"]
+            types[r["Relatie"]] = tekst(r.get("Type"))
+
+    schepen = {}
+    for s in rijen(wb["Schepen"]):
+        rel = s.get("Relatie")
+        if rel not in relaties:
+            continue
+        status = s.get("Status")
+        if status == "Toegewezen" and s.get("Ligplaats"):
+            waar = f"ligplaats {tekst(s['Ligplaats'])}"
+        elif status == "Wachtlijst":
+            waar = "op de wachtlijst"
+        elif status == "Buiten_haven":
+            waar = "buiten de haven"
+        else:
+            waar = tekst(status).lower() or "status onbekend"
+        schepen.setdefault(rel, []).append(f"{tekst(s.get('Naam')) or 'naamloos'}: {waar}")
 
     contacten = [c for c in rijen(wb["Contacten"]) if c.get("Relatie") in relaties]
     adres = {}
@@ -61,16 +81,19 @@ def main():
     for c in contacten:
         rel = c["Relatie"]
         mail = tekst(c.get("Mail")).lower()
+        telefoon = ", ".join(t for t in (tekst(c.get("Tel")), tekst(c.get("Tel2"))) if t)
         if mail:
-            uit.append((rel, relaties[rel], c.get("Naam") or relaties[rel], mail))
+            uit.append((rel, relaties[rel], c.get("Naam") or relaties[rel], mail, telefoon))
             met_mail.add(rel)
     zonder = sorted(set(relaties) - met_mail)
-    uit += [(rel, relaties[rel], relaties[rel], "") for rel in zonder]
-    uit = [r + tuple(adres.get(r[0], ["", "", "", ""])) for r in sorted(uit)]
+    uit += [(rel, relaties[rel], relaties[rel], "", "") for rel in zonder]
+    uit = [r + tuple(adres.get(r[0], ["", "", "", ""])) + (types[r[0]], "; ".join(schepen.get(r[0], [])))
+           for r in sorted(uit)]
 
     with doel.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["relatie", "relatienaam", "naam", "email", "straat", "huisnummer", "postcode", "plaats"])
+        w.writerow(["relatie", "relatienaam", "naam", "email", "telefoon",
+                    "straat", "huisnummer", "postcode", "plaats", "type", "schepen"])
         w.writerows(uit)
     print(f"{len(relaties)} relaties, {len(uit) - len(zonder)} adressen -> {doel}")
     zonder_adres = sorted(set(relaties) - set(adres))

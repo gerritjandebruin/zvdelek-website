@@ -408,6 +408,22 @@ async function laadGegevens(openen = false) {
       + ". Klik op de link in de mail aan dat adres.";
     wacht.append(p);
   }
+  const tel = $("telefoonLijst");
+  tel.innerHTML = "";
+  for (const c of g.contacten) {
+    tel.append(Object.assign(document.createElement("li"), { textContent: `${c.naam}: ${c.telefoon || "geen nummer bekend"}` }));
+  }
+  $("lidType").textContent = g.type || "Onbekend";
+  const schepen = $("schepenLijst");
+  schepen.innerHTML = "";
+  for (const s of g.schepen.length ? g.schepen : ["Geen boot bekend."]) {
+    schepen.append(Object.assign(document.createElement("li"), { textContent: s }));
+  }
+  const wie = `${g.relatienaam} (${g.relatie})`;
+  $("typeMeld").href = mailtoLink(`Lidmaatschap klopt niet: ${wie}`,
+    `Volgens het dienstenrooster is mijn lidmaatschap: ${g.type || "onbekend"}.\n\nDat klopt niet, het moet zijn: `);
+  $("schepenMeld").href = mailtoLink(`Boot of ligplaats klopt niet: ${wie}`,
+    `Volgens het dienstenrooster:\n${(g.schepen.length ? g.schepen : ["geen boot bekend"]).map((s) => `- ${s}`).join("\n")}\n\nDat klopt niet, het moet zijn: `);
   huidigAdres = g.adres;
   $("adresTekst").textContent = adresTekst(g.adres) || "Nog geen adres bekend.";
   toonAdresForm(false);
@@ -416,6 +432,9 @@ async function laadGegevens(openen = false) {
 }
 
 let huidigAdres = {};
+
+const mailtoLink = (onderwerp, tekst) =>
+  `mailto:${config.ledenadministratie}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`;
 
 function toonAdresForm(aan) {
   toon("adresForm", aan);

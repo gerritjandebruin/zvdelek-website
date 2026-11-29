@@ -72,6 +72,9 @@
           <button type="submit">Toevoegen</button>
           <button type="button" class="licht" id="partnerAnnuleer">Annuleren</button>
         </form>
+        <h3>Telefoon</h3>
+        <ul class="kaal" id="telefoonLijst"></ul>
+        <p class="klein">Je telefoonnummer wijzig je in Socie.</p>
         <h3>Adres</h3>
         <p class="rij" id="adresRegel"><span id="adresTekst"></span><button type="button" class="licht" id="adresWijzig">Wijzig</button></p>
         <form id="adresForm" class="adres" hidden>
@@ -81,7 +84,11 @@
           <label class="straat">Plaats <input type="text" id="aPlaats" required autocomplete="address-level2"></label>
           <p class="rij"><button type="submit">Opslaan</button><button type="button" class="licht" id="adresAnnuleer">Annuleren</button></p>
         </form>
-        <p class="klein">Wijzigingen gelden direct en gaan ook naar de ledenadministratie van de vereniging.</p>
+        <h3>Lidmaatschap</h3>
+        <p class="rij klopt"><span id="lidType"></span><a class="knop licht" id="typeMeld">Klopt niet</a></p>
+        <h3>Boot en ligplaats</h3>
+        <div class="rij klopt"><ul class="kaal" id="schepenLijst"></ul><a class="knop licht" id="schepenMeld">Klopt niet</a></div>
+        <p class="klein">Wijzigingen in naam, mail en adres gelden direct en gaan ook naar de ledenadministratie. Klopt je lidmaatschap of ligplaats niet, mail dan de ledenadministratie met de knop.</p>
       </details>
     </section>
 

@@ -17,6 +17,7 @@ Met deze tool schrijven leden zich in voor de haven- en kantinediensten. Hij ver
 - **Mijn gegevens:** een lid ziet en wijzigt zelf zijn naam, adres en mailadressen, en kan een adres toevoegen, bijvoorbeeld van een partner.
   - Een nieuw of gewijzigd mailadres wordt pas actief na een klik op de bevestigingslink in een mail aan dát adres. Bij een gewijzigd adres krijgt het oude adres een melding.
   - Wijzigingen gelden direct in de tool. De beheerder krijgt een mail en ziet ze als open punt op de beheerpagina: verwerk ze in `administratie.xlsx` en vink ze daar af. De administratie blijft de bron.
+  - Telefoonnummer, type lidmaatschap en boot met ligplaats (of wachtlijst) staan er ter inzage. Het telefoonnummer wijzigt het lid in Socie. Klopt het lidmaatschap of de ligplaats niet, dan mailt het lid met de knop "Klopt niet" naar `ledenadministratie` uit `seizoen.json`.
 - Een lid kan zijn hele inschrijving zelf annuleren tot `wijzigenTotDagenVooraf` dagen voor zijn eerste dienst, en daarna opnieuw kiezen. Later gaat dat via `contact`.
 - De beheerder (de adressen in `beheerders`) ziet op `/beheer.html` het rooster met mailadressen. Daar kan hij:
   - het rooster als CSV voor Excel downloaden;
@@ -51,15 +52,15 @@ Alles draait gratis op Cloudflare: Workers (100.000 verzoeken per dag) en D1 (5 
    - `inschrijvingOpen`: vanaf die datum kunnen leden kiezen;
    - `feestdagen`: alleen feestdagen binnen het seizoen. Een feestdag door de week telt als weekenddienst;
    - `geenDienst`: dagen zonder dienst, bijvoorbeeld een clubfeest, als `{"2027-06-12": "Clubfeest"}`;
-   - zo nodig `pakketten`, `tijden`, `beheerders` en `contact`.
+   - zo nodig `pakketten`, `tijden`, `beheerders`, `contact` (vragen over diensten) en `ledenadministratie` (fouten in lidmaatschap of ligplaats).
 2. Verwerk eerst de open wijzigingen van leden (beheerpagina) in de administratie en vink ze af. Zolang er wijzigingen openstaan, weigert de import, omdat hij ze anders overschrijft; met `--toch` gaat het alsnog.
-3. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid of Aspirant die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben, en het adres van het hoofdcontact. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
+3. Maak de ledenlijst uit de administratie. Het script neemt alle relaties van het type Lid of Aspirant die op `seizoen.van` nog lid zijn, met alle contactpersonen die een mailadres hebben, het adres van het hoofdcontact, de telefoonnummers, het type lidmaatschap en de schepen uit het tabblad Schepen. Leden zonder mailadres komen er ook in; die schrijft de beheerder in. Het script leest het werkboek alleen en heeft `openpyxl` nodig.
 
    ```powershell
    python scripts\leden-uit-administratie.py "C:\Users\gerri\Zeilvereniging de Lek\Zeilvereniging de Lek-Bestuur - Documents\administratie.xlsx" leden.csv
    ```
 
-   Zonder de administratie kan het ook met de hand: een CSV-bestand met de kolommen `relatie;relatienaam;naam;email;straat;huisnummer;postcode;plaats`, zoals `voorbeeld-leden.csv`. De adreskolommen mogen ontbreken. `leden.csv` staat in `.gitignore` omdat er persoonsgegevens in staan; gooi het na de import weg.
+   Zonder de administratie kan het ook met de hand: een CSV-bestand met de kolommen `relatie;relatienaam;naam;email;telefoon;straat;huisnummer;postcode;plaats;type;schepen`, zoals `voorbeeld-leden.csv`. Alleen `naam` en `email` zijn verplicht. `leden.csv` staat in `.gitignore` omdat er persoonsgegevens in staan; gooi het na de import weg.
 4. Draai:
 
    ```powershell

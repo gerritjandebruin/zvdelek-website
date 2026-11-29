@@ -465,9 +465,9 @@ const schoneNaam = (v) => String(v ?? "").trim().replace(/\s+/g, " ");
 
 async function mijnGegevens(env, gebruiker) {
   if (!gebruiker.relatie) throw new Fout(404, "Je staat niet als lid in de ledenlijst.");
-  const rel = await env.DB.prepare("SELECT relatie, naam, straat, huisnummer, postcode, plaats FROM relaties WHERE relatie = ?")
+  const rel = await env.DB.prepare("SELECT relatie, naam, straat, huisnummer, postcode, plaats, type, schepen FROM relaties WHERE relatie = ?")
     .bind(gebruiker.relatie).first();
-  const { results: contacten } = await env.DB.prepare("SELECT email, naam FROM leden WHERE relatie = ? ORDER BY naam")
+  const { results: contacten } = await env.DB.prepare("SELECT email, naam, telefoon FROM leden WHERE relatie = ? ORDER BY naam")
     .bind(gebruiker.relatie).all();
   const { results: wachtend } = await env.DB.prepare(
     "SELECT nieuw_email, oud_email, naam FROM adresbevestigingen WHERE relatie = ? AND verloopt > ? AND toegepast IS NULL ORDER BY verloopt")
@@ -477,6 +477,8 @@ async function mijnGegevens(env, gebruiker) {
     relatie: rel.relatie,
     relatienaam: rel.naam,
     adres: { straat: rel.straat ?? "", huisnummer: rel.huisnummer ?? "", postcode: rel.postcode ?? "", plaats: rel.plaats ?? "" },
+    type: rel.type ?? "",
+    schepen: rel.schepen ? rel.schepen.split("; ") : [],
     contacten: contacten.map((c) => ({ ...c, ik: c.email === gebruiker.email })),
     wachtend: wachtend.filter((w) => !actief.has(w.nieuw_email)),
   };
