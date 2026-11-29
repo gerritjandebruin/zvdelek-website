@@ -94,6 +94,9 @@ form.adres p { flex-basis: 100%; margin: 4px 0 0; }
 #wijzigingen td:first-child, #wijzigingen td:nth-child(2) { white-space: nowrap; }
 #wijzigingen button { padding: 4px 10px; font-size: .85rem; }
 ul.kaal { list-style: none; margin: 0; padding: 0; }
+#telefoonLijst li { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 0; }
+#telefoonLijst .label-tel { min-width: 180px; color: var(--grijs); }
+#telefoonLijst output a { color: var(--tekst); }
 .klopt { gap: 16px; align-items: flex-start; }
 a.knop { display: inline-block; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-size: .95rem; }
 a.knop.licht { background: var(--blauw-licht); color: var(--blauw); }

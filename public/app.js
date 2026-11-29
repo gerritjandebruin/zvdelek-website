@@ -411,7 +411,18 @@ async function laadGegevens(openen = false) {
   const tel = $("telefoonLijst");
   tel.innerHTML = "";
   for (const c of g.contacten) {
-    tel.append(Object.assign(document.createElement("li"), { textContent: `${c.naam}: ${c.telefoon || "geen nummer bekend"}` }));
+    // Alleen ter inzage: <output> zegt dat het een waarde is, geen invoerveld; tel: maakt hem belbaar.
+    const li = document.createElement("li");
+    const label = Object.assign(document.createElement("span"), { className: "label-tel", textContent: c.naam });
+    const uit = document.createElement("output");
+    const nummers = (c.telefoon ?? "").split(",").map((n) => n.trim()).filter(Boolean);
+    if (!nummers.length) uit.append("geen nummer bekend");
+    nummers.forEach((n, i) => {
+      if (i) uit.append(", ");
+      uit.append(Object.assign(document.createElement("a"), { href: `tel:${n.replace(/[^\d+]/g, "")}`, textContent: n }));
+    });
+    li.append(label, uit);
+    tel.append(li);
   }
   $("lidType").textContent = g.type || "Onbekend";
   const schepen = $("schepenLijst");
