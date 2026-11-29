@@ -9,8 +9,8 @@ uitklap:
     tekst: Onze jachthaven ligt direct aan de Lek; u hoeft geen sluizen of bruggen door om ons te bereiken. Direct bij binnenkomst aan bakboord ligt een speciale steiger voor passanten. Vrije boxen, gemarkeerd met een groen bordje, zijn ook beschikbaar voor u als passant.
   - titel: Schone, goede sanitaire voorzieningen
     tekst: Ons clubhuis heeft schone en goede sanitaire voorzieningen. Als gast kunt u gratis gebruikmaken van de toiletten en douches.
-  - titel: Winkels op loopafstand
-    tekst: Vlak achter de jachthaven ligt winkelcentrum Hoog Zandveld, met onder meer een Kwalitaria-snackbar, een Action en een grote Albert Heijn.
+  - titel: Winkels en de oude kern van Vreeswijk op loopafstand
+    tekst: Vlak achter de jachthaven ligt winkelcentrum Hoog Zandveld, met onder meer een Kwalitaria-snackbar, een Action en een grote Albert Heijn. Ook de historische kern van Vreeswijk is op loopafstand, met een ijssalon en gezellige restaurants, zoals een pizzeria aan de oude havenkom. En wie van schepen houdt, loopt zo naar de Museumwerf.
   - titel: Lid worden?
     tekst: Jachthaven ZV de Lek is een gezellige vereniging met plaats voor zo'n 50 boten. We doen alles samen en verwachten dus ook inzet van onze leden, van haven- en kantinediensten tot de werkdagen. Op dit moment is onze haven helemaal bezet, maar u kunt zich op de wachtlijst laten plaatsen voor het geval er een plek vrijkomt. Interesse? Kijk bij <a href="/contact/#vaste-ligplaats">Contact</a>.
 ---
