@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.171.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
